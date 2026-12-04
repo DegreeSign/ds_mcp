@@ -1,0 +1,1 @@
+## DegreeSign MCP - Change Log

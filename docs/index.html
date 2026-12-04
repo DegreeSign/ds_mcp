@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@degreesign/mcp | Sell MCP tools per call</title>
+    <meta name="description" content="A self-hosted MCP gateway that sells JSON-RPC tools per call: credits, signed keys, Lightning and USDC settlement, admin stats and payouts.">
+    <meta name="theme-color" content="#0b0f14">
+    <link rel="canonical" href="https://degreesign.github.io/ds_mcp/">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <meta property="og:title" content="@degreesign/mcp | Sell MCP tools per call">
+    <meta property="og:description" content="Self-hosted MCP monetisation: credits, signed keys, L402 and USDC settlement.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="@degreesign/mcp">
+    <meta name="twitter:card" content="summary">
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": "Does the gateway hold a wallet key?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "No. It takes a receiving address and a facilitator URL, never a private key and never an RPC endpoint."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Do free tools need a key?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "No. Free tools answer without a key, and get_pricing and get_balance are always free."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "What happens when the Lightning node is down?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Payment routes answer 503 and free tools keep working."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Can a paid call be replayed?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "No. A settled Lightning payment and a signed stablecoin authorisation are both claimed once in a replay store."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Where does the state live?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "In one storage folder: secrets, the credit ledger, counters, sessions and the withdrawal audit log."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Is there an admin route?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "No. Stats and withdrawals are on the returned handle and in the degreesign-mcp binary, never on a public route."
+                    }
+                }
+            ]
+        }
+    </script>
+    <link rel="stylesheet" href="./showcase.css">
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="hero" id="top">
+        <div class="shell hero_grid">
+            <div class="hero_copy">
+                <a class="brand" href="#top" aria-label="Gateway home">
+                    <span class="brand_mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="6" rx="1.6"></rect>
+                            <rect x="3" y="14" width="18" height="6" rx="1.6"></rect>
+                            <path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"></path>
+                        </svg>
+                    </span>
+                    <span class="brand_name">@degreesign/mcp</span>
+                </a>
+                <p class="eyebrow">
+                    <span class="dot" aria-hidden="true"></span>
+                    MCP gateway &middot; credits, not subscriptions
+                </p>
+                <h1 class="hero_title">
+                    Your MCP tools,<br>
+                    <span class="hero_grad">paid per call.<br>Not per seat.</span>
+                </h1>
+                <p class="lead">
+                    One TypeScript file starts a gateway that authenticates agent
+                    keys, holds a credit ledger, advertises a 402 challenge and
+                    settles in sats or USDC. You write the tools, the package
+                    owns the billing.
+                </p>
+                <div class="actions">
+                    <a class="button button_primary" href="#demo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <path d="m7 9 3 3-3 3M13 15h4"></path>
+                        </svg>
+                        Try the exchange
+                    </a>
+                    <a class="button button_ghost" href="#install">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3v11m0 0 4-4m-4 4-4-4"></path>
+                            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                        </svg>
+                        Install
+                    </a>
+                    <a class="button button_ghost" href="https://github.com/DegreeSign/ds_mcp" target="_blank" rel="noreferrer">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"></path>
+                        </svg>
+                        GitHub
+                    </a>
+                </div>
+                <p class="hero_note">
+                    MIT &middot; Node 18+ &middot; one folder of state &middot; no admin route
+                </p>
+            </div>
+
+            <div class="console reveal" aria-label="A paid call and its reply">
+                <div class="console_top">
+                    <span class="lights" aria-hidden="true">
+                        <i class="light"></i><i class="light"></i><i class="light"></i>
+                    </span>
+                    <span class="console_title">POST /mcp &middot; paid call</span>
+                    <span class="live">
+                        <i class="live_dot" aria-hidden="true"></i>
+                        settled
+                    </span>
+                </div>
+                <pre class="console_code">{
+  <span class="key">"jsonrpc"</span>: <span class="str">"2.0"</span>,
+  <span class="key">"id"</span>: 7,
+  <span class="key">"method"</span>: <span class="str">"tools/call"</span>,
+  <span class="key">"params"</span>: { <span class="key">"name"</span>: <span class="str">"lookup"</span> },
+  <span class="key">"key"</span>: <span class="str">"mcp_5KQ2…"</span>,
+  <span class="key">"signature"</span>: <span class="str">"7f3a…"</span>
+}</pre>
+                <div class="console_reply">
+                    <p class="console_reply_label">reply &middot; 200 &middot; 2 credits</p>
+                    <p class="console_reply_text">
+                        <span class="ok">content[0].text</span> holds the tool
+                        payload and <span class="ok">_meta.price.credits</span>
+                        names the exact charge.
+                    </p>
+                </div>
+                <div class="console_chips">
+                    <span class="chip">exactly once</span>
+                    <span class="chip">refund on throw</span>
+                    <span class="chip">30 s timeout</span>
+                    <span class="chip">ledger replay</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="shell stats reveal">
+            <div class="stat">
+                <strong class="stat_value">2</strong>
+                <span class="stat_label">payment dialects</span>
+            </div>
+            <div class="stat">
+                <strong class="stat_value">4</strong>
+                <span class="stat_label">bundled mainnet chains</span>
+            </div>
+            <div class="stat">
+                <strong class="stat_value">0</strong>
+                <span class="stat_label">wallet keys held</span>
+            </div>
+            <div class="stat">
+                <strong class="stat_value">64 KB</strong>
+                <span class="stat_label">request body cap</span>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="section band" id="why">
+            <div class="shell">
+                <div class="section_head reveal">
+                    <p class="eyebrow">Why this exists</p>
+                    <h2 class="section_title">An agent cannot sign a contract, but it can buy a credit pack.</h2>
+                    <p class="lead">
+                        APIs are sold per seat to humans. MCP calls come from
+                        programs that need a price, a proof and a receipt in one
+                        round trip.
+                    </p>
+                </div>
+                <div class="why_grid">
+                    <article class="why_item reveal">
+                        <span class="why_mark">01</span>
+                        <h3 class="why_title">No billing service.</h3>
+                        <p class="why_text">
+                            The ledger is append-only JSONL in your own folder.
+                            No metering vendor, no seat sync, no invoice run.
+                        </p>
+                    </article>
+                    <article class="why_item reveal">
+                        <span class="why_mark">02</span>
+                        <h3 class="why_title">No wallet key.</h3>
+                        <p class="why_text">
+                            Stablecoins settle through a facilitator to a
+                            receiving address. The package never holds a private
+                            key and never opens an RPC connection.
+                        </p>
+                    </article>
+                    <article class="why_item reveal">
+                        <span class="why_mark">03</span>
+                        <h3 class="why_title">No admin route.</h3>
+                        <p class="why_text">
+                            Stats and payouts live on the returned handle and in
+                            the binary, so there is no public surface to guard.
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="demo">
+            <div class="shell">
+                <div class="section_head reveal">
+                    <p class="eyebrow">The exchange</p>
+                    <h2 class="section_title">Refused, challenged, settled, priced.</h2>
+                    <p class="lead">
+                        Four real payloads from the harness, replayed in this
+                        page. No server is contacted and nothing leaves the
+                        browser.
+                    </p>
+                </div>
+
+                <ol class="challenge reveal">
+                    <li class="challenge_step"><span class="challenge_num">01</span> A paid call without a key.</li>
+                    <li class="challenge_step"><span class="challenge_num">02</span> A credit pack challenge.</li>
+                    <li class="challenge_step"><span class="challenge_num">03</span> A product for a signed key.</li>
+                    <li class="challenge_step"><span class="challenge_num">04</span> The same call, now priced.</li>
+                </ol>
+
+                <div class="demo_window reveal" aria-label="Payment walkthrough">
+                    <div class="demo_bar">
+                        <span class="lights" aria-hidden="true">
+                            <i class="light"></i><i class="light"></i><i class="light"></i>
+                        </span>
+                        <span class="demo_bar_title">exchange / <span class="demo_badge">idle</span></span>
+                        <span class="live">
+                            <i class="live_dot" aria-hidden="true"></i>
+                            offline replay
+                        </span>
+                    </div>
+                    <div class="demo_body">
+                        <div class="thread" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Exchange output">
+                            <p class="thread_empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M4 7h6M4 12h10M4 17h7"></path>
+                                    <circle cx="18" cy="15" r="3"></circle>
+                                </svg>
+                                Press run to send one unsigned paid call and
+                                watch the gateway answer with a price.
+                            </p>
+                        </div>
+                        <aside class="demo_rail" aria-label="Session details">
+                            <p class="rail_label">Session</p>
+                            <div class="rail_row">
+                                <span class="rail_key">Mode</span>
+                                <strong class="rail_value">replay</strong>
+                            </div>
+                            <div class="rail_row">
+                                <span class="rail_key">Pack</span>
+                                <strong class="rail_value">21 sats / 20 credits</strong>
+                            </div>
+                            <div class="rail_row">
+                                <span class="rail_key">Cost</span>
+                                <strong class="rail_value">2 credits</strong>
+                            </div>
+                            <div class="rail_row">
+                                <span class="rail_key">Limit</span>
+                                <strong class="rail_value">120 calls / min</strong>
+                            </div>
+                            <p class="rail_label rail_label_spaced">Progress</p>
+                            <p class="rail_speed demo_speed">0 of 4</p>
+                            <button class="rail_reset" type="button" data-demo-reset>Reset</button>
+                        </aside>
+                    </div>
+                    <div class="demo_controls">
+                        <p class="status demo_status" role="status" aria-live="polite">
+                            Idle. Nothing sent.
+                        </p>
+                        <progress class="demo_progress" max="4" value="0" aria-label="Steps completed" hidden></progress>
+                        <div class="demo_form">
+                            <button class="button button_ink" type="button" data-demo-run>Run the exchange</button>
+                            <button class="button button_ghost" type="button" data-demo-stop hidden>Stop</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section band" id="capabilities">
+            <div class="shell">
+                <div class="section_head reveal">
+                    <p class="eyebrow">What is included</p>
+                    <h2 class="section_title">Billing that fits in one process.</h2>
+                </div>
+                <div class="card_grid">
+                    <article class="card reveal">
+                        <h3 class="card_title">Signed keys</h3>
+                        <p class="card_text">
+                            A key is hashed before it touches disk and every body
+                            is signed with an HMAC derived from an internal
+                            secret.
+                        </p>
+                        <p class="card_tags"><span class="tag">sha256</span><span class="tag">HMAC</span></p>
+                    </article>
+                    <article class="card reveal">
+                        <h3 class="card_title">Credit ledger</h3>
+                        <p class="card_text">
+                            Charge before the call, refund on throw or timeout,
+                            and replay the files at boot to rebuild every
+                            balance.
+                        </p>
+                        <p class="card_tags"><span class="tag">append-only</span><span class="tag">refund</span></p>
+                    </article>
+                    <article class="card reveal">
+                        <h3 class="card_title">Lightning packs</h3>
+                        <p class="card_text">
+                            A 402 challenge in both L402 and x402 dialects, with
+                            a macaroon, a replay store and a device top-up
+                            session.
+                        </p>
+                        <p class="card_tags"><span class="tag">bolt11</span><span class="tag">L402</span></p>
+                    </article>
+                    <article class="card reveal">
+                        <h3 class="card_title">Stablecoin packs</h3>
+                        <p class="card_text">
+                            USDC on four mainnet chains, verified and settled by
+                            a facilitator with a nonce claimed once per
+                            authorisation.
+                        </p>
+                        <p class="card_tags"><span class="tag">x402 v2</span><span class="tag">EIP-3009</span></p>
+                    </article>
+                    <article class="card reveal">
+                        <h3 class="card_title">Admin handle</h3>
+                        <p class="card_text">
+                            Credits, users, per-tool usage and node balance in
+                            one call, plus a synchronous withdrawal that writes
+                            an audit line.
+                        </p>
+                        <p class="card_tags"><span class="tag">stats()</span><span class="tag">withdraw()</span></p>
+                    </article>
+                    <article class="card reveal">
+                        <h3 class="card_title">Free defaults</h3>
+                        <p class="card_text">
+                            Every surface ships get_pricing and get_balance, so
+                            an agent can read the price card and its own balance
+                            before it buys.
+                        </p>
+                        <p class="card_tags"><span class="tag">free</span><span class="tag">keyless</span></p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="first-run">
+            <div class="shell">
+                <div class="section_head reveal">
+                    <p class="eyebrow">First run</p>
+                    <h2 class="section_title">Three steps from install to the first receipt.</h2>
+                </div>
+                <ol class="steps">
+                    <li class="step reveal">
+                        <span class="step_num">01</span>
+                        <h3 class="step_title">Start the gateway</h3>
+                        <p class="step_text">
+                            One call with a port, a public URL, a storage folder
+                            and your tools. Boot creates the secrets and replays
+                            the ledger.
+                        </p>
+                    </li>
+                    <li class="step reveal">
+                        <span class="step_num">02</span>
+                        <h3 class="step_title">Sell one pack</h3>
+                        <p class="step_text">
+                            POST to the pack route and answer 402 with the
+                            challenge. Settlement mints one key and one grant
+                            line.
+                        </p>
+                    </li>
+                    <li class="step reveal">
+                        <span class="step_num">03</span>
+                        <h3 class="step_title">Answer paid calls</h3>
+                        <p class="step_text">
+                            A signed body debits its credits before the handler
+                            runs, so the price is never a guess.
+                        </p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <section class="section band" id="specs">
+            <div class="shell">
+                <div class="section_head reveal">
+                    <p class="eyebrow">Specs and limits</p>
+                    <h2 class="section_title">Every default, on the table.</h2>
+                </div>
+                <div class="table_wrap reveal">
+                    <table class="table">
+                        <caption class="table_caption">Defaults applied when the config omits a limit.</caption>
+                        <thead class="table_head">
+                            <tr class="table_row">
+                                <th class="table_cell_head" scope="col">Limit</th>
+                                <th class="table_cell_head" scope="col">Default</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="table_row">
+                                <td class="table_cell" data-label="Limit">Request body</td>
+                                <td class="table_cell mono" data-label="Default">64 KB</td>
+                            </tr>
+                            <tr class="table_row">
+                                <td class="table_cell" data-label="Limit">MCP calls per IP</td>
+                                <td class="table_cell mono" data-label="Default">120 per minute</td>
+                            </tr>
+                            <tr class="table_row">
+                                <td class="table_cell" data-label="Limit">Pack challenges per IP</td>
+                                <td class="table_cell mono" data-label="Default">20 per hour</td>
+                            </tr>
+                            <tr class="table_row">
+                                <td class="table_cell" data-label="Limit">Session creates per IP</td>
+                                <td class="table_cell mono" data-label="Default">5 per 10 minutes</td>
+                            </tr>
+                            <tr class="table_row">
+                                <td class="table_cell" data-label="Limit">Live sessions</td>
+                                <td class="table_cell mono" data-label="Default">200 for 30 minutes</td>
+                            </tr>
+                            <tr class="table_row">
+                                <td class="table_cell" data-label="Limit">Tool timeout</td>
+                                <td class="table_cell mono" data-label="Default">30 seconds</td>
+                            </tr>
+                            <tr class="table_row">
+                                <td class="table_cell" data-label="Limit">Withdraw timeout</td>
+                                <td class="table_cell mono" data-label="Default">60 seconds</td>
+                            </tr>
+                            <tr class="table_row">
+                                <td class="table_cell" data-label="Limit">EVM challenge lifetime</td>
+                                <td class="table_cell mono" data-label="Default">120 seconds</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="straight reveal">
+                    <strong class="straight_mark">Straight talk.</strong>
+                    Lightning settlement needs a local Phoenixd node, and
+                    stablecoin settlement needs a facilitator that lists your
+                    chains. The public facilitator lists no mainnet chain today,
+                    so a mainnet USDC pack needs one that does. Until then the
+                    gateway still sells in sats.
+                </p>
+                <details class="details reveal">
+                    <summary class="details_summary">Transport and storage details</summary>
+                    <div class="details_body">
+                        <p class="details_text">
+                            The package builds on <span class="mono">@degreesign/server</span>
+                            for routing, so the listener answers only GET and
+                            POST, returns 404 on a method mismatch and 204 on
+                            any other verb. Keys are <span class="mono">mcp_</span>
+                            plus 24 random bytes, client ids use 12. Only the
+                            SHA-256 of a key is written to the ledger folder.
+                        </p>
+                        <p class="details_text">
+                            State lives in one folder: <span class="mono">secrets.json</span>
+                            (mode 0600), <span class="mono">ledger/*.jsonl</span>,
+                            <span class="mono">stats.json</span>,
+                            <span class="mono">sessions.json</span>,
+                            <span class="mono">replay.json</span> and
+                            <span class="mono">withdrawals.jsonl</span>. Back up
+                            the whole folder; deleting secrets invalidates every
+                            key.
+                        </p>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <section class="section" id="architecture">
+            <div class="shell">
+                <div class="section_head reveal">
+                    <p class="eyebrow">Architecture</p>
+                    <h2 class="section_title">Eight bands, one call path.</h2>
+                    <p class="lead">
+                        The map links every source file to its real definition
+                        lines, the typed relations between them and the two
+                        flows that matter: one tool call and one credit pack.
+                    </p>
+                </div>
+                <div class="arch_wrap reveal">
+                    <div class="arch_bands" aria-hidden="true">
+                        <span class="arch_band">host</span>
+                        <span class="arch_band">entry</span>
+                        <span class="arch_band">gate</span>
+                        <span class="arch_band">surface</span>
+                        <span class="arch_band">settle</span>
+                        <span class="arch_band">state</span>
+                        <span class="arch_band">types</span>
+                        <span class="arch_band">build</span>
+                    </div>
+                    <a class="button button_ghost" href="architecture.html" target="_blank" rel="noreferrer">
+                        Open the architecture map
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="section band" id="install">
+            <div class="shell">
+                <div class="section_head reveal">
+                    <p class="eyebrow">Install</p>
+                    <h2 class="section_title">One package, one entry call.</h2>
+                </div>
+                <div class="install_wrap reveal">
+                    <div class="copy_row">
+                        <code class="copy_code">yarn add @degreesign/mcp</code>
+                        <button class="button button_ghost copy_button" type="button" data-copy="yarn add @degreesign/mcp">Copy</button>
+                    </div>
+                    <pre class="sample"><code class="sample_code"><span class="key">import</span> { McpChain, McpCoin, startMcpServer } <span class="key">from</span> <span class="str">'@degreesign/mcp'</span>
+
+<span class="key">const</span> gateway = <span class="fn">startMcpServer</span>({
+  port: 9323,
+  publicUrl: <span class="str">'https://mcp.example.com'</span>,
+  storageDir: <span class="str">'/srv/example/mcp'</span>,
+  service: {
+    name: <span class="str">'example'</span>,
+    title: <span class="str">'Example API'</span>,
+    docs: <span class="str">'https://example.com/agents'</span>,
+  },
+  tools: [{
+    name: <span class="str">'lookup'</span>,
+    description: <span class="str">'Look up one record.'</span>,
+    credits: 2,
+    inputSchema: {
+      type: <span class="str">'object'</span>,
+      properties: { id: { type: <span class="str">'string'</span> } },
+      required: [<span class="str">'id'</span>],
+      additionalProperties: <span class="key">false</span>,
+    },
+    run: ({ args }) =&gt; ({ record: args.id }),
+  }],
+  payment: [
+    { coin: McpCoin.btc, chain: McpChain.lightning, amount: 21, credits: 20 },
+    {
+      coin: McpCoin.usdc,
+      chain: McpChain.base,
+      amount: 0.05,
+      credits: 20,
+      payTo: <span class="str">'0x…'</span>,
+    },
+  ],
+})
+
+<span class="comment">// admin only, never a public route</span>
+gateway.<span class="fn">stats</span>()
+gateway.<span class="fn">withdraw</span>({ amountSat: 1000, address: <span class="str">'user@wallet.example'</span> })</code></pre>
+                    <p class="install_note">
+                        The first start writes <span class="mono">secrets.json</span>
+                        and the ledger folder. Later starts replay them and skip
+                        the write.
+                    </p>
+                    <p class="tags_row">
+                        <span class="tag">Node 18+</span>
+                        <span class="tag">CommonJS</span>
+                        <span class="tag">TypeScript types</span>
+                        <span class="tag">pm2 friendly</span>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="faq">
+            <div class="shell">
+                <div class="section_head reveal">
+                    <p class="eyebrow">FAQ</p>
+                    <h2 class="section_title">Questions the page has not answered.</h2>
+                </div>
+                <div class="faq_grid">
+                    <article class="faq_item reveal">
+                        <h3 class="faq_q">Does the gateway hold a wallet key?</h3>
+                        <p class="faq_a">
+                            No. It takes a receiving address and a facilitator
+                            URL, never a private key and never an RPC endpoint.
+                        </p>
+                    </article>
+                    <article class="faq_item reveal">
+                        <h3 class="faq_q">Do free tools need a key?</h3>
+                        <p class="faq_a">
+                            No. Free tools answer without a key, and
+                            get_pricing and get_balance are always free.
+                        </p>
+                    </article>
+                    <article class="faq_item reveal">
+                        <h3 class="faq_q">What happens when the Lightning node is down?</h3>
+                        <p class="faq_a">
+                            Payment routes answer 503 and free tools keep
+                            working.
+                        </p>
+                    </article>
+                    <article class="faq_item reveal">
+                        <h3 class="faq_q">Can a paid call be replayed?</h3>
+                        <p class="faq_a">
+                            No. A settled Lightning payment and a signed
+                            stablecoin authorisation are both claimed once in a
+                            replay store.
+                        </p>
+                    </article>
+                    <article class="faq_item reveal">
+                        <h3 class="faq_q">Where does the state live?</h3>
+                        <p class="faq_a">
+                            In one storage folder: secrets, the credit ledger,
+                            counters, sessions and the withdrawal audit log.
+                        </p>
+                    </article>
+                    <article class="faq_item reveal">
+                        <h3 class="faq_q">Is there an admin route?</h3>
+                        <p class="faq_a">
+                            No. Stats and withdrawals are on the returned handle
+                            and in the degreesign-mcp binary, never on a public
+                            route.
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="cta" id="start">
+            <div class="shell cta_inner reveal">
+                <p class="eyebrow">Start selling</p>
+                <h2 class="cta_title">One file, one folder, paid calls.</h2>
+                <p class="cta_text">
+                    21 sats buys 20 credits, a paid call costs what you say, and
+                    the ledger replays after every restart.
+                </p>
+                <div class="actions cta_actions">
+                    <a class="button button_primary" href="#install">Install the package</a>
+                    <a class="button button_ghost" href="architecture.html" target="_blank" rel="noreferrer">Read the map</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="shell footer_grid">
+            <p class="footer_note">
+                <span class="mono">@degreesign/mcp</span> &middot; MIT &middot;
+                Node 18+
+            </p>
+            <nav class="footer_nav" aria-label="Footer">
+                <a class="footer_link" href="https://github.com/DegreeSign/ds_mcp" target="_blank" rel="noreferrer">Repository</a>
+                <a class="footer_link" href="https://www.npmjs.com/package/@degreesign/mcp" target="_blank" rel="noreferrer">npm</a>
+                <a class="footer_link" href="https://degreesign.github.io/ds_mcp/architecture.html" target="_blank" rel="noreferrer">Architecture</a>
+                <a class="footer_link" href="#top">Back to top</a>
+            </nav>
+        </div>
+    </footer>
+
+    <nav class="menu" aria-label="Sections">
+        <a class="menu_link" href="#why">Why</a>
+        <a class="menu_link" href="#demo">Demo</a>
+        <a class="menu_link" href="#capabilities">Features</a>
+        <a class="menu_link" href="#specs">Specs</a>
+        <a class="menu_link" href="#architecture">Map</a>
+        <a class="menu_link" href="#install">Install</a>
+    </nav>
+
+    <script defer src="./showcase.js"></script>
+</body>
+</html>

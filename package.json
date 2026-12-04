@@ -1,0 +1,79 @@
+{
+  "name": "@degreesign/mcp",
+  "version": "0.1.0",
+  "description": "Self-hosted MCP monetisation gateway with JSON-RPC tools, credits and L402/x402 payments",
+  "main": "dist/node/degreesign.node.min.js",
+  "module": "dist/node/degreesign.node.min.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/",
+    "bin/"
+  ],
+  "bin": {
+    "degreesign-mcp": "bin/degreesign-mcp.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "webpack",
+    "test": "ts-node tests/run.ts"
+  },
+  "keywords": [
+    "mcp",
+    "model context protocol",
+    "json-rpc",
+    "ai agents",
+    "pay per call",
+    "credits",
+    "l402",
+    "x402",
+    "lightning",
+    "bolt11",
+    "bitcoin",
+    "usdc",
+    "eip-3009",
+    "base",
+    "polygon",
+    "arbitrum",
+    "self-hosted",
+    "monetisation gateway",
+    "json-rpc gateway",
+    "signed api keys",
+    "credit ledger",
+    "device top-up",
+    "admin stats",
+    "payouts",
+    "nodejs",
+    "typescript",
+    "degreesign"
+  ],
+  "author": "Prince Hasn",
+  "homepage": "https://github.com/DegreeSign/ds_mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DegreeSign/ds_mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DegreeSign/ds_mcp/issues"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@coinexams/lightning": "^2.0.2",
+    "@degreesign/server": "^1.1.1",
+    "@degreesign/utils": "^1.0.5",
+    "@x402/core": "^2.33.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "terser-webpack-plugin": "^5.3.11",
+    "ts-loader": "^9.5.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2",
+    "webpack": "^5.97.1",
+    "webpack-cli": "^6.0.1"
+  }
+}
