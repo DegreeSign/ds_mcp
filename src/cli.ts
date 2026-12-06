@@ -1,9 +1,9 @@
-import { connectRun } from './code/connect';
-import { Ledger } from './code/ledger';
-import { LightningNode } from './code/lightning';
-import { secretsLoad } from './code/secrets';
-import { Stats, statsStored } from './code/stats';
-import { withdrawRun } from './code/withdraw';
+import { connectRun } from './client/connect';
+import { Ledger } from './state/ledger';
+import { LightningNode } from './payments/lightning';
+import { secretsLoad } from './core/secrets';
+import { Stats, statsStored } from './state/stats';
+import { withdrawRun } from './payments/withdraw';
 import { McpCliCommand, McpCliInput, McpWithdrawResult } from './types';
 
 const

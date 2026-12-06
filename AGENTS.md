@@ -14,7 +14,7 @@ On start load the `coding` and `npm` skills from `npx @degreesign/skills` (alrea
 
 - `src/index.ts` is the only public entry.
 - `src/types.ts` holds every interface, type and enum.
-- `src/code/*` holds the implementation modules.
+- Implementation modules live in seven dirs: `src/core/*` (shared primitives), `src/payments/*` (rails), `src/state/*` (ledger and counters), `src/catalog/*` (config and tools), `src/publish/*` (manifest, site and build), `src/gateway/*` (HTTP and JSON-RPC) and `src/client/*` (agent client and token store).
 - **Do not duplicate code.** Code needed in more than one place must be a shared helper in the same location.
 - Keep `changes.md` updated with public API changes only (new exports, changed types, breaking changes). Ignore internal refactors, renames, tests and tooling.
 - The changelog version header must always match the `version` in `package.json` exactly.

@@ -1,14 +1,14 @@
-import { McpBuildPlugin } from './code/build';
-import { defaultToolDescriptors } from './code/catalog';
-import { McpToolError } from './code/errors';
+import { McpBuildPlugin } from './publish/build';
+import { defaultToolDescriptors } from './catalog/catalog';
+import { McpToolError } from './core/errors';
 import {
     clientSnippets,
     llmsSection,
     manifestBuild,
     registryBuild,
-} from './code/manifest';
-import { toolRouter } from './code/resolve';
-import { applyDefaults, schemaFits } from './code/rpc';
+} from './publish/manifest';
+import { toolRouter } from './catalog/resolve';
+import { applyDefaults, schemaFits } from './gateway/rpc';
 import {
     schemaArray,
     schemaBoolean,
@@ -17,8 +17,8 @@ import {
     schemaNumber,
     schemaObject,
     schemaString,
-} from './code/schema';
-import { createMcp } from './code/site';
+} from './core/schema';
+import { createMcp } from './publish/site';
 import {
     McpAddressKind,
     McpChain,
@@ -100,7 +100,7 @@ import type {
 const
     /** Start the gateway lazily */
     startMcpServer = (config: McpServerConfig): McpServerHandle =>
-        (require(`./code/server`) as typeof import('./code/server'))
+        (require(`./gateway/server`) as typeof import('./gateway/server'))
             .startMcpServer(config);
 
 export {

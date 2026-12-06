@@ -10,7 +10,7 @@ import {
     McpSettings,
     McpToolDescriptor,
 } from '../types';
-import { paymentCardOf } from './catalog';
+import { paymentCardOf } from '../catalog/catalog';
 
 const
     /** Registry schema url */

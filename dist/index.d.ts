@@ -1,11 +1,11 @@
-import { McpBuildPlugin } from './code/build';
-import { defaultToolDescriptors } from './code/catalog';
-import { McpToolError } from './code/errors';
-import { clientSnippets, llmsSection, manifestBuild, registryBuild } from './code/manifest';
-import { toolRouter } from './code/resolve';
-import { applyDefaults, schemaFits } from './code/rpc';
-import { schemaArray, schemaBoolean, schemaEmpty, schemaInteger, schemaNumber, schemaObject, schemaString } from './code/schema';
-import { createMcp } from './code/site';
+import { McpBuildPlugin } from './publish/build';
+import { defaultToolDescriptors } from './catalog/catalog';
+import { McpToolError } from './core/errors';
+import { clientSnippets, llmsSection, manifestBuild, registryBuild } from './publish/manifest';
+import { toolRouter } from './catalog/resolve';
+import { applyDefaults, schemaFits } from './gateway/rpc';
+import { schemaArray, schemaBoolean, schemaEmpty, schemaInteger, schemaNumber, schemaObject, schemaString } from './core/schema';
+import { createMcp } from './publish/site';
 import { McpAddressKind, McpChain, McpCoin, McpError, McpManifestRoute, McpHttpMethod, McpMethod, McpRoute, McpRpcCode, McpRegistryTransport, McpScheme, McpSessionStatus, McpWithdrawError } from './types';
 import type { McpAccept, McpAsset, McpBalanceData, McpBalanceToolUsage, McpBuildCompilation, McpBuildCompiler, McpCatalog, McpChainRow, McpClientSnippets, McpConnectOptions, McpEvmRow, McpFundsData, McpGuard, McpGuardInput, McpInstall, McpJson, McpJsonObject, McpLightningPack, McpLimitsConfig, McpManifestInput, McpManifestTool, McpPaymentRequired, McpPaymentRow, McpPaymentSettings, McpPricingData, McpPricingRow, McpPricingTool, McpRegistryRemote, McpRegistryServer, McpRequest, McpResolveInput, McpResolver, McpSchema, McpServerConfig, McpServerHandle, McpServiceConfig, McpServiceManifest, McpSessionCreate, McpSessionPoll, McpSite, McpSiteConfig, McpStartInput, McpStatsData, McpStatsStored, McpStatsToolUsage, McpTokenFile, McpTool, McpToolContext, McpToolDeclaration, McpToolDefinition, McpToolDescriptor, McpToolOutput, McpToolRun, McpToolRunFn, McpUserStats, McpWithdrawInput, McpWithdrawResult, McpX402Accept, McpX402Manifest, McpX402Resource } from './types';
 declare const 

@@ -495,18 +495,14 @@ Source layout:
 ```text
 src/index.ts        public entry
 src/cli.ts          admin and agent binary
-src/code/connect.ts agent bridge, one-shot and top-up
-src/code/store.ts   per-host token store
 src/types.ts        every type and enum
-src/code/server.ts  gate, routes, handle
-src/code/rpc.ts     dispatch, schema, charge, refund
-src/code/ledger.ts  keys, balances, usage
-src/code/stats.ts   counters and the admin view
-src/code/pack.ts    the 402 surface
-src/code/session.ts device top-ups
-src/code/manifest.ts payment manifest
-src/code/lightning.ts, evm.ts, withdraw.ts  settlement
-src/code/config.ts, secrets.ts, auth.ts, rate.ts, catalog.ts  support
+src/core/           schema, errors, auth, secrets, rate limit
+src/payments/       lightning, evm, pack, x402, withdraw
+src/state/          credit ledger and usage counters
+src/catalog/        config, tool catalog, resolver
+src/publish/        manifest, registry, site, webpack plugin
+src/gateway/        server, JSON-RPC dispatch, device sessions
+src/client/         connect bridge and per-host token store
 ```
 
 ## FAQ

@@ -9,7 +9,7 @@ import {
     McpToolRun,
     McpToolRunFn,
 } from '../types';
-import { McpToolError } from './errors';
+import { McpToolError } from '../core/errors';
 
 const
     /** Query string for GET args */

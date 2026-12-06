@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { catalogBuild, catalogPricing } from './catalog';
-import { configResolve } from './config';
+import { catalogBuild, catalogPricing } from '../catalog/catalog';
+import { configResolve } from '../catalog/config';
 import {
     clientSnippets,
     llmsSection,
@@ -86,7 +86,7 @@ const
             start: (input) => {
                 if (!started) started = (async () => {
                     const { startMcpServer } =
-                        require(`./server`) as typeof import('./server');
+                        require(`../gateway/server`) as typeof import('../gateway/server');
                     const serverHandle = startMcpServer({
                         ...serverConfig,
                         resolve: input?.resolve || serverConfig.resolve,

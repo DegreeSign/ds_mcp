@@ -20,7 +20,7 @@ import {
     McpPackRes,
     McpToolUsage,
 } from '../types';
-import { authHash, authHmac } from './auth';
+import { authHash, authHmac } from '../core/auth';
 
 const
     /** Ledger file extension */

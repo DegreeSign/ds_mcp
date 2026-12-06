@@ -16,7 +16,7 @@ import {
     McpScheme,
     McpSettings,
 } from '../types';
-import { authHash } from './auth';
+import { authHash } from '../core/auth';
 
 const
     /** Challenge lifetime (s) */

@@ -13,7 +13,7 @@ import {
     McpRpcResult,
     McpSchema,
 } from '../types';
-import { McpToolError } from './errors';
+import { McpToolError } from '../core/errors';
 
 const
     /** Json rpc version */

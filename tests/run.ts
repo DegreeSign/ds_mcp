@@ -7,20 +7,20 @@ import {
 } from '@x402/core/http';
 import type { PaymentPayload, PaymentRequirements } from '@x402/core/types';
 import { tN } from '@degreesign/utils';
-import { authHmac, authSign, authVerify } from '../src/code/auth';
-import { catalogBuild, catalogPricing } from '../src/code/catalog';
-import { configResolve } from '../src/code/config';
-import { EvmSettler } from '../src/code/evm';
-import { Ledger } from '../src/code/ledger';
-import { ManifestSource } from '../src/code/x402';
-import { packProcess } from '../src/code/pack';
-import { RateLimiter } from '../src/code/rate';
-import { rpcDispatch } from '../src/code/rpc';
-import { secretsLoad } from '../src/code/secrets';
-import { sessionProcess } from '../src/code/session';
-import { startMcpServer } from '../src/code/server';
-import { Stats, statsRead } from '../src/code/stats';
-import { withdrawRun } from '../src/code/withdraw';
+import { authHmac, authSign, authVerify } from '../src/core/auth';
+import { catalogBuild, catalogPricing } from '../src/catalog/catalog';
+import { configResolve } from '../src/catalog/config';
+import { EvmSettler } from '../src/payments/evm';
+import { Ledger } from '../src/state/ledger';
+import { ManifestSource } from '../src/payments/x402';
+import { packProcess } from '../src/payments/pack';
+import { RateLimiter } from '../src/core/rate';
+import { rpcDispatch } from '../src/gateway/rpc';
+import { secretsLoad } from '../src/core/secrets';
+import { sessionProcess } from '../src/gateway/session';
+import { startMcpServer } from '../src/gateway/server';
+import { Stats, statsRead } from '../src/state/stats';
+import { withdrawRun } from '../src/payments/withdraw';
 import { cliParse } from '../src/cli';
 import {
     McpBalanceData,

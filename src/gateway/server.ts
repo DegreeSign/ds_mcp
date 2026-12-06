@@ -27,21 +27,21 @@ import {
     McpSettings,
     McpData,
 } from '../types';
-import { authBearer, authVerify } from './auth';
-import { catalogBuild, catalogPricing } from './catalog';
-import { configResolve } from './config';
-import { EvmSettler } from './evm';
-import { Ledger } from './ledger';
-import { LightningNode } from './lightning';
-import { manifestBuild } from './manifest';
-import { ManifestSource } from './x402';
-import { packProcess } from './pack';
-import { RateLimiter } from './rate';
+import { authBearer, authVerify } from '../core/auth';
+import { catalogBuild, catalogPricing } from '../catalog/catalog';
+import { configResolve } from '../catalog/config';
+import { EvmSettler } from '../payments/evm';
+import { Ledger } from '../state/ledger';
+import { LightningNode } from '../payments/lightning';
+import { manifestBuild } from '../publish/manifest';
+import { ManifestSource } from '../payments/x402';
+import { packProcess } from '../payments/pack';
+import { RateLimiter } from '../core/rate';
 import { rpcDispatch } from './rpc';
-import { secretsLoad } from './secrets';
+import { secretsLoad } from '../core/secrets';
 import { sessionProcess } from './session';
-import { Stats, statsRead } from './stats';
-import { withdrawRun } from './withdraw';
+import { Stats, statsRead } from '../state/stats';
+import { withdrawRun } from '../payments/withdraw';
 
 const
     /** Replay store lifetime (s) */

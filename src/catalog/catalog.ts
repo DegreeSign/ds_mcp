@@ -14,7 +14,7 @@ import {
     McpToolRunFn,
 } from '../types';
 import { toolRunner } from './resolve';
-import { schemaEmpty } from './schema';
+import { schemaEmpty } from '../core/schema';
 
 const
     /** Descriptor for one tool */
