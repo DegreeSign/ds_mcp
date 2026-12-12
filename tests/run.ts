@@ -235,13 +235,13 @@ const configSuite = () => {
         label: `config rejects duplicate rail`,
         run: () => paymentOf([
             {
-                coin: McpCoin.btc,
+                coin: McpCoin.sats,
                 chain: McpChain.lightning,
                 amount: 21,
                 credits: 20,
             },
             {
-                coin: McpCoin.btc,
+                coin: McpCoin.sats,
                 chain: McpChain.lightning,
                 amount: 21,
                 credits: 20,
@@ -251,7 +251,7 @@ const configSuite = () => {
     checkThrows({
         label: `config rejects bad amount`,
         run: () => paymentOf([{
-            coin: McpCoin.btc,
+            coin: McpCoin.sats,
             chain: McpChain.lightning,
             amount: 0,
             credits: 20,
@@ -260,7 +260,7 @@ const configSuite = () => {
     checkThrows({
         label: `config rejects bad credits`,
         run: () => paymentOf([{
-            coin: McpCoin.btc,
+            coin: McpCoin.sats,
             chain: McpChain.lightning,
             amount: 21,
             credits: 0,
@@ -269,7 +269,7 @@ const configSuite = () => {
     checkThrows({
         label: `config rejects unknown pair`,
         run: () => paymentOf([{
-            coin: McpCoin.btc,
+            coin: McpCoin.sats,
             chain: McpChain.base,
             amount: 21,
             credits: 20,
@@ -298,7 +298,7 @@ const configSuite = () => {
 
     const evm = paymentOf([
         {
-            coin: McpCoin.btc,
+            coin: McpCoin.sats,
             chain: McpChain.lightning,
             amount: 21,
             credits: 20,
@@ -648,7 +648,7 @@ const rpcSuite = async () => {
     }>(pricingPayload?.result?.content?.[0]?.text);
     check({
         label: `get_pricing card`,
-        ok: pricingData?.payment?.[0]?.coin === `BTC`
+        ok: pricingData?.payment?.[0]?.coin === `SATS`
             && pricingData?.payment?.[0]?.amount === 21
             && pricingData?.payment?.[0]?.credits === 20
             && pricingData?.endpoint === `https://mcp.example.com/mcp`
@@ -1730,7 +1730,7 @@ const evmPackSuite = async () => {
                 facilitator: facilitator.url,
                 payment: [
                     {
-                        coin: McpCoin.btc,
+                        coin: McpCoin.sats,
                         chain: McpChain.lightning,
                         amount: 21,
                         credits: 20,
@@ -2030,11 +2030,11 @@ const withdrawSuite = () => {
     check({
         label: `withdraw bad amount`,
         ok: withdrawRun({
-            input: { amountSat: 0, address: `user@wallet.example` },
+            input: { amount: 0, address: `user@wallet.example` },
             deps,
         }).error === McpWithdrawError.invalidAmount
             && withdrawRun({
-                input: { amountSat: 1.5, address: `user@wallet.example` },
+                input: { amount: 1.5, address: `user@wallet.example` },
                 deps,
             }).error === McpWithdrawError.invalidAmount
             && notSent(),
@@ -2042,11 +2042,11 @@ const withdrawSuite = () => {
     check({
         label: `withdraw bad address`,
         ok: withdrawRun({
-            input: { amountSat: 100, address: `nope` },
+            input: { amount: 100, address: `nope` },
             deps,
         }).error === McpWithdrawError.invalidAddress
             && withdrawRun({
-                input: { amountSat: 100, address: `lnbc210n1pqqqqq` },
+                input: { amount: 100, address: `lnbc210n1pqqqqq` },
                 deps,
             }).error === McpWithdrawError.invalidAddress
             && notSent(),
@@ -2054,7 +2054,7 @@ const withdrawSuite = () => {
     check({
         label: `withdraw insufficient`,
         ok: withdrawRun({
-            input: { amountSat: 999999, address: `user@wallet.example` },
+            input: { amount: 999999, address: `user@wallet.example` },
             deps,
         }).error === McpWithdrawError.insufficient
             && notSent(),
@@ -2062,7 +2062,7 @@ const withdrawSuite = () => {
     check({
         label: `withdraw offline`,
         ok: withdrawRun({
-            input: { amountSat: 100, address: `user@wallet.example` },
+            input: { amount: 100, address: `user@wallet.example` },
             deps: { ...deps, node: fixtureNodeOff() },
         }).error === McpWithdrawError.unavailable,
     });
@@ -2071,7 +2071,7 @@ const withdrawSuite = () => {
     check({
         label: `withdraw busy lock`,
         ok: withdrawRun({
-            input: { amountSat: 100, address: `user@wallet.example` },
+            input: { amount: 100, address: `user@wallet.example` },
             deps,
         }).error === McpWithdrawError.busy
             && notSent(),
@@ -2079,7 +2079,7 @@ const withdrawSuite = () => {
     unlinkSync(lockFile);
 
     const sent = withdrawRun({
-        input: { amountSat: 1000, address: `user@wallet.example` },
+        input: { amount: 1000, address: `user@wallet.example` },
         deps,
     });
     check({
@@ -2095,7 +2095,7 @@ const withdrawSuite = () => {
 
     const onchain = withdrawRun({
         input: {
-            amountSat: 500,
+            amount: 500,
             address: `bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh`,
         },
         deps,

@@ -209,7 +209,7 @@ const
                     `payment ${key} credits must be a positive whole number`
                 );
 
-            if (coin == McpCoin.btc && chain == McpChain.lightning) {
+            if (coin == McpCoin.sats && chain == McpChain.lightning) {
                 if (!Number.isInteger(offer.amount))
                     throw new Error(
                         `payment ${key} sats must be a whole number`

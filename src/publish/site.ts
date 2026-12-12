@@ -38,7 +38,7 @@ const
                     ? [
                         ...(settings.payment.lightning
                             ? [{
-                                coin: McpCoin.btc,
+                                coin: McpCoin.sats,
                                 chain: McpChain.lightning,
                                 amount: settings.payment.lightning.sats,
                                 credits: settings.payment.lightning.credits,

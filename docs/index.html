@@ -354,7 +354,7 @@
                             one call, plus a synchronous withdrawal that writes
                             an audit line.
                         </p>
-                        <p class="card_tags"><span class="tag">stats()</span><span class="tag">withdraw()</span></p>
+                        <p class="card_tags"><span class="tag">stats()</span><span class="tag">withdrawSats()</span></p>
                     </article>
                     <article class="card reveal">
                         <h3 class="card_title">Free defaults</h3>
@@ -555,7 +555,7 @@
     run: ({ args }) =&gt; ({ record: args.id }),
   }],
   payment: [
-    { coin: McpCoin.btc, chain: McpChain.lightning, amount: 21, credits: 20 },
+    { coin: McpCoin.sats, chain: McpChain.lightning, amount: 21, credits: 20 },
     {
       coin: McpCoin.usdc,
       chain: McpChain.base,
@@ -568,7 +568,7 @@
 
 <span class="comment">// admin only, never a public route</span>
 gateway.<span class="fn">stats</span>()
-gateway.<span class="fn">withdraw</span>({ amountSat: 1000, address: <span class="str">'user@wallet.example'</span> })</code></pre>
+gateway.<span class="fn">withdrawSats</span>({ amount: 1000, address: <span class="str">'user@wallet.example'</span> })</code></pre>
                     <p class="install_note">
                         The first start writes <span class="mono">secrets.json</span>
                         and the ledger folder. Later starts replay them and skip

@@ -83,7 +83,7 @@ const
             lightning = settings.payment?.lightning,
             rows: McpPricingRow[] = [];
         if (lightning) rows.push({
-            coin: McpCoin.btc,
+            coin: McpCoin.sats,
             chain: McpChain.lightning,
             amount: lightning.sats,
             credits: lightning.credits,

@@ -81,7 +81,7 @@ const gateway = startMcpServer({
   }],
   payment: [
     {
-      coin: McpCoin.btc, 
+      coin: McpCoin.sats, 
       chain: McpChain.lightning,
       amount: 21,
       credits: 20,
@@ -105,7 +105,7 @@ const gateway = startMcpServer({
 
 // Admin only, never a public route.
 console.log(gateway.stats())
-gateway.withdraw({ amountSat: 1000, address: 'user@wallet.example' })
+gateway.withdrawSats({ amount: 1000, address: 'user@wallet.example' })
 ```
 
 The first start writes `secrets.json` (mode `0600`) and the ledger folder. Later starts replay them, so keys and balances survive a restart.
@@ -127,7 +127,7 @@ const mcp = createMcp({
   port: 9323,
   storageDir: '/srv/example/mcp',
   payment: [
-    { coin: McpCoin.btc, chain: McpChain.lightning, amount: 21, credits: 20 },
+    { coin: McpCoin.sats, chain: McpChain.lightning, amount: 21, credits: 20 },
   ],
   tools: [{
     name: 'lookup',
@@ -242,7 +242,7 @@ The gateway picks a runner per call: `run`, then the injected `resolve` callback
 
 ```ts
 payment: [
-  { coin: McpCoin.btc, chain: McpChain.lightning, amount: 21, credits: 20 },
+  { coin: McpCoin.sats, chain: McpChain.lightning, amount: 21, credits: 20 },
   {
     coin: McpCoin.usdc,
     chain: McpChain.base,
@@ -253,7 +253,7 @@ payment: [
 ],
 ```
 
-`amount` is sats for the BTC Lightning rail and token units for an EVM rail. `payTo` is required on EVM rails and every rail carries its own address. A Lightning-only, an EVM-only or a mixed array all validate; without a Lightning rail the device top-up route replies `unavailable`.
+`amount` is sats for the Lightning rail and token units for an EVM rail. `payTo` is required on EVM rails and every rail carries its own address. A Lightning-only, an EVM-only or a mixed array all validate; without a Lightning rail the device top-up route replies `unavailable`.
 
 The free `get_pricing` tool and `/pricing.json` publish the same list:
 
@@ -261,7 +261,7 @@ The free `get_pricing` tool and `/pricing.json` publish the same list:
 {
   "service": "example",
   "payment": [
-    { "coin": "BTC", "chain": "lightning", "amount": 21, "credits": 20 },
+    { "coin": "SATS", "chain": "lightning", "amount": 21, "credits": 20 },
     { "coin": "USDC", "chain": 8453, "amount": 0.05, "credits": 20 }
   ],
   "tools": [
@@ -380,8 +380,8 @@ Paid counts, spend, balances and per-tool usage come from the ledger. Free calls
 ## Withdrawals and CLI
 
 ```ts
-gateway.withdraw({ amountSat: 1000, address: 'user@wallet.example' })
-gateway.withdraw({ amountSat: 50000, address: 'bc1q...', feeRateSatByte: 5 })
+gateway.withdrawSats({ amount: 1000, address: 'user@wallet.example' })
+gateway.withdrawSats({ amount: 50000, address: 'bc1q...', feeRateSatByte: 5 })
 ```
 
 - Amount is whole sats and positive. The onchain fee rate defaults to 5 sat/vB.
@@ -473,7 +473,7 @@ The package owns no daemon, so pm2 runs your entry file. Run it as root or with 
 | `McpToolDeclaration`, `McpTool`, `McpResolveInput`, `McpResolver`, `McpInstall`, `McpManifestTool`, `McpServiceManifest` | types | Declarative tools and the service manifest. |
 | `McpConnectOptions`, `McpTokenFile` | types | Connector flags and the stored token file. |
 | `McpChain` | enum | `lightning`, `ethereum`, `base`, `polygon`, `arbitrum`. |
-| `McpCoin` | enum | The accepted coins, `btc` and `usdc`. |
+| `McpCoin` | enum | The accepted coins, `sats` and `usdc`. |
 | `McpWithdrawError` | enum | Withdrawal refusal reasons. |
 | `McpError` | enum | Refusal reasons used by the payment routes. |
 | `McpRpcCode` | enum | JSON-RPC error codes. |

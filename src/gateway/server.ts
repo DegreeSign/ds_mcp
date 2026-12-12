@@ -379,7 +379,7 @@ const
                 stats: counters,
                 node: paid ? node : undefined,
             }),
-            withdraw: (input) => withdrawRun({
+            withdrawSats: (input) => withdrawRun({
                 input,
                 deps: {
                     storageDir: settings.storageDir,

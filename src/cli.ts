@@ -105,7 +105,7 @@ const
 
         const result: McpWithdrawResult = withdrawRun({
             input: {
-                amountSat: input.amountSat || 0,
+                amount: input.amountSat || 0,
                 address: input.address || ``,
                 feeRateSatByte: input.feeRateSatByte,
             },

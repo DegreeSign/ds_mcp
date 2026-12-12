@@ -346,7 +346,7 @@ const
         resolve,
         install,
         payment: payment || [{
-            coin: McpCoin.btc,
+            coin: McpCoin.sats,
             chain: McpChain.lightning,
             amount: 21,
             credits: 20,

@@ -39,7 +39,7 @@ const
         deps: McpWithdrawDeps,
     }): McpWithdrawResult => {
         const
-            amountSat = Number(input?.amountSat),
+            amountSat = Number(input?.amount),
             address = `${input?.address || ``}`.trim(),
             /** Audit one attempt */
             finish = (result: McpWithdrawResult): McpWithdrawResult => {
@@ -140,7 +140,7 @@ const
             deps.stats.recordWithdraw({ amountSat });
             return finish({
                 ok: true,
-                amountSat,
+                amount: amountSat,
                 address,
                 paymentId: sent.paymentId,
                 paymentHash: sent.paymentHash,

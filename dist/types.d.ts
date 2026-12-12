@@ -60,8 +60,8 @@ interface McpManifestTool {
 type McpNetwork = `${string}:${string}`;
 /** Accepted coins */
 declare enum McpCoin {
-    /** Bitcoin */
-    btc = "BTC",
+    /** Lightning sats */
+    sats = "SATS",
     /** Usd coin */
     usdc = "USDC"
 }
@@ -1106,7 +1106,7 @@ interface McpStatsFile {
 /** Withdrawal request */
 interface McpWithdrawInput {
     /** Amount in whole sats */
-    amountSat: number;
+    amount: number;
     /** Lightning or onchain address */
     address: string;
     /** Onchain fee rate */
@@ -1121,7 +1121,7 @@ interface McpWithdrawResult {
     /** Refusal detail */
     reason?: string;
     /** Amount in sats */
-    amountSat?: number;
+    amount?: number;
     /** Destination address */
     address?: string;
     /** Node payment id */
@@ -1333,7 +1333,7 @@ interface McpServerHandle {
     /** Read admin stats */
     stats: () => McpStatsData;
     /** Send node funds */
-    withdraw: (input: McpWithdrawInput) => McpWithdrawResult;
+    withdrawSats: (input: McpWithdrawInput) => McpWithdrawResult;
     /** Service manifest */
     manifest: McpServiceManifest;
     /** Price card */
