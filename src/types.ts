@@ -280,10 +280,6 @@ enum McpAddressKind {
 
 /** Cli commands */
 enum McpCliCommand {
-    /** Read admin stats */
-    stats = `stats`,
-    /** Send node funds */
-    withdraw = `withdraw`,
     /** Connect an agent */
     connect = `connect`,
 }
@@ -315,31 +311,12 @@ interface McpTokenFile {
 }
 
 /** Parsed cli input */
-type McpCliInput =
-    | {
-        /** Read admin stats */
-        command: McpCliCommand.stats,
-        /** State folder */
-        storage: string,
-    }
-    | {
-        /** Send node funds */
-        command: McpCliCommand.withdraw,
-        /** State folder */
-        storage: string,
-        /** Amount in sats */
-        amountSat?: number,
-        /** Destination address */
-        address?: string,
-        /** Onchain fee rate */
-        feeRateSatByte?: number,
-    }
-    | {
-        /** Agent connector */
-        command: McpCliCommand.connect,
-        /** Connect options */
-        connect: McpConnectOptions,
-    };
+type McpCliInput = {
+    /** Agent connector */
+    command: McpCliCommand.connect,
+    /** Connect options */
+    connect: McpConnectOptions,
+};
 
 /** Service identity */
 interface McpServiceConfig {

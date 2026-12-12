@@ -2123,47 +2123,6 @@ const withdrawSuite = () => {
 
 /** Cli parsing */
 const cliSuite = () => {
-    const stats = cliParse({
-        argv: [`stats`, `--storage`, `/srv/example/mcp`],
-    });
-    check({
-        label: `cli stats`,
-        ok: stats?.command === `stats`
-            && stats.storage === `/srv/example/mcp`,
-    });
-
-    const withdraw = cliParse({
-        argv: [
-            `withdraw`,
-            `--storage`, `/srv/example/mcp`,
-            `--sats`, `1000`,
-            `--to`, `user@wallet.example`,
-            `--fee-rate`, `5`,
-        ],
-    });
-    check({
-        label: `cli withdraw`,
-        ok: withdraw?.command === `withdraw`
-            && withdraw.amountSat === 1000
-            && withdraw.address === `user@wallet.example`
-            && withdraw.feeRateSatByte === 5,
-    });
-
-    const bare = cliParse({
-        argv: [
-            `withdraw`,
-            `--storage`, `/srv/example/mcp`,
-            `--sats`, `1000`,
-            `--to`, `bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh`,
-        ],
-    });
-    check({
-        label: `cli fee rate optional`,
-        ok: bare?.command === `withdraw`
-            && bare.feeRateSatByte === undefined
-            && bare.amountSat === 1000,
-    });
-
     const connect = cliParse({ argv: [`example.com`] });
     check({
         label: `cli connect target`,
@@ -2194,12 +2153,6 @@ const cliSuite = () => {
             && manifest.connect.manifestUrl
                 === `https://example.com/.well-known/mcp.json`,
         detail: JSON.stringify(manifest),
-    });
-
-    check({
-        label: `cli stats needs storage`,
-        ok: cliParse({ argv: [`stats`] }) === undefined
-            && cliParse({ argv: [`withdraw`] }) === undefined,
     });
 };
 

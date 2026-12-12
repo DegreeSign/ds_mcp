@@ -498,7 +498,7 @@ const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
 f(`entry`, `entry`, `index.ts`, `src/index.ts`, 199);
-f(`cli`, `entry`, `cli.ts`, `src/cli.ts`, 132);
+f(`cli`, `entry`, `cli.ts`, `src/cli.ts`, 58);
 f(`connect`, `entry`, `connect.ts`, `src/client/connect.ts`, 396);
 f(`store`, `entry`, `store.ts`, `src/client/store.ts`, 88);
 f(`site`, `entry`, `site.ts`, `src/publish/site.ts`, 133);
@@ -521,12 +521,12 @@ f(`auth`, `state`, `auth.ts`, `src/core/auth.ts`, 63);
 f(`rate`, `state`, `rate.ts`, `src/core/rate.ts`, 47);
 f(`secrets`, `state`, `secrets.ts`, `src/core/secrets.ts`, 74);
 f(`config`, `state`, `config.ts`, `src/catalog/config.ts`, 349);
-f(`types`, `types`, `types.ts`, `src/types.ts`, 1797);
+f(`types`, `types`, `types.ts`, `src/types.ts`, 1774);
 f(`build`, `build`, `build.ts`, `src/publish/build.ts`, 46);
 f(`pkg`, `build`, `package.json`, `package.json`, 79);
 f(`bundle`, `build`, `webpack.config.ts`, `webpack.config.ts`, 58);
 f(`bin`, `build`, `degreesign-mcp.js`, `bin/degreesign-mcp.js`, 2);
-f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2254);
+f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2207);
 
 n(`host`, `input`, 0, `Request`,
     `pm2 · MCP client · operator shell`,
@@ -534,12 +534,12 @@ n(`host`, `input`, 0, `Request`,
 n(`entry`, `public`, 106, `public exports`,
     `startMcpServer · createMcp · schema builders`,
     `The gateway, the site builder, the schema helpers and the public types.`);
-n(`cli`, `parse`, 28, `cliParse`,
+n(`cli`, `parse`, 20, `cliParse`,
     `({ argv }) => McpCliInput | undefined`,
-    `Read the connect, stats and withdraw commands from the argument list.`);
-n(`cli`, `run`, 63, `cliRun`,
+    `Read the connect command from the argument list.`);
+n(`cli`, `run`, 39, `cliRun`,
     `() => Promise<void>`,
-    `Run the agent connector or the chosen admin command.`);
+    `Run the agent connector.`);
 n(`connect`, `run`, 371, `connectRun`,
     `({ options }) => Promise<void>`,
     `Pick forget, a one-shot flag or the stdin bridge for one target.`);
@@ -737,7 +737,7 @@ n(`stats`, `read`, 262, `statsRead`,
     `Merge the counters, the ledger and the node balance into one view.`);
 n(`stats`, `stored`, 194, `statsStored`,
     `({ names, ledger, stats, node }) => McpStatsStored`,
-    `Build the stored half of the admin view, shared with the CLI.`);
+    `Build the stored half of the admin view.`);
 n(`auth`, `verify`, 36, `authVerify`,
     `({ secret, body, clientIdOfKey }) => string | undefined`,
     `Recompute the body signature and compare it in constant time.`);
@@ -762,22 +762,22 @@ n(`config`, `pay`, 174, `paymentResolve`,
 n(`config`, `rows`, 45, `chainRows`,
     `McpChainRow[]`,
     `The bundled mainnet stablecoin table with domains and decimals.`);
-n(`types`, `config`, 632, `McpServerConfig`,
+n(`types`, `config`, 609, `McpServerConfig`,
     `port · publicUrl · storageDir · service · tools · payment`,
     `The one object a provider writes; everything else is derived.`);
-n(`types`, `tool`, 511, `McpToolDefinition`,
+n(`types`, `tool`, 488, `McpToolDefinition`,
     `name · description · credits · inputSchema · run`,
     `One gated tool: its price, its schema and its handler.`);
-n(`types`, `settings`, 778, `McpSettings`,
+n(`types`, `settings`, 755, `McpSettings`,
     `resolved config plus limits`,
     `The validated config every module receives after boot.`);
-n(`types`, `ledger`, 1523, `McpLedger`,
+n(`types`, `ledger`, 1500, `McpLedger`,
     `grant · charge · refund · balance`,
     `The credit surface every protocol module depends on.`);
-n(`types`, `stats`, 1153, `McpStatsData`,
+n(`types`, `stats`, 1130, `McpStatsData`,
     `calls · credits · users · toolsUsage · withdrawals`,
     `The admin stats view returned by the handle.`);
-n(`types`, `site`, 1469, `McpSite`,
+n(`types`, `site`, 1446, `McpSite`,
     `start · stats · assets · writeAssets · llmsSection`,
     `The assembled site a build plugin or the host starts and reads.`);
 n(`build`, `plugin`, 11, `McpBuildPlugin`,
@@ -805,8 +805,6 @@ e(`host.input`, `site.create`, `call`);
 e(`host.input`, `build.plugin`, `call`);
 e(`entry.public`, `gate.start`, `call`);
 e(`cli.run`, `cli.parse`, `call`);
-e(`cli.run`, `stats.stored`, `call`);
-e(`cli.run`, `withdraw.run`, `call`);
 e(`cli.run`, `connect.run`, `call`);
 e(`connect.run`, `connect.bridge`, `call`);
 e(`connect.run`, `connect.oneShot`, `call`);

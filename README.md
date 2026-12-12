@@ -15,7 +15,7 @@ Self-hosted MCP monetisation gateway: sell JSON-RPC tools per call with credits,
 - [How a 402 pack works](#how-a-402-pack-works)
 - [Connect an agent](#connect-an-agent)
 - [Admin stats](#admin-stats)
-- [Withdrawals and CLI](#withdrawals-and-cli)
+- [Withdrawals](#withdrawals)
 - [Running under pm2](#running-under-pm2)
 - [Reverse proxy and firewall](#reverse-proxy-and-firewall)
 - [Secrets, backup and rotation](#secrets-backup-and-rotation)
@@ -36,7 +36,7 @@ This package turns one TypeScript file into a gateway that does exactly that and
 - **Two payment dialects.** A pack is sold through an L402/x402 challenge in sats over Lightning, or in USDC on Ethereum, Base, Polygon and Arbitrum.
 - **No wallet key, no RPC client.** Stablecoins settle to a receiving address through a facilitator. The package never holds a private key.
 - **One folder of state.** Secrets, the credit ledger, counters, sessions and the withdrawal audit log live in one directory that you back up.
-- **No admin surface.** Stats and withdrawals are on the returned handle and in the `degreesign-mcp` binary, never on a public route.
+- **No admin surface.** Stats and withdrawals are on the returned handle, never on a public route.
 - **Free defaults.** Every surface answers `get_pricing` and `get_balance` without a key, so an agent can price the API and read its own balance before buying.
 
 ## Install
@@ -377,7 +377,7 @@ interface McpStatsData {
 
 Paid counts, spend, balances and per-tool usage come from the ledger. Free calls, failures, refunds and withdrawal totals come from `storageDir/stats.json`, flushed every 15 seconds. `node` is present only when the node is reachable.
 
-## Withdrawals and CLI
+## Withdrawals
 
 ```ts
 gateway.withdrawSats({ amount: 1000, address: 'user@wallet.example' })
@@ -387,7 +387,7 @@ gateway.withdrawSats({ amount: 50000, address: 'bc1q...', feeRateSatByte: 5 })
 - Amount is whole sats and positive. The onchain fee rate defaults to 5 sat/vB.
 - The call is synchronous and blocks for up to `limits.withdrawMaxTimeSeconds` (default 60).
 - The node balance is checked first; `insufficient_balance` sends nothing.
-- One withdrawal at a time through `storageDir/withdraw.lock`, shared by the handle and the CLI.
+- One withdrawal at a time through `storageDir/withdraw.lock`.
 - Every attempt appends one line to `storageDir/withdrawals.jsonl` with time, amount, address, payment id, hash, routing fee and error. The preimage is never returned or logged.
 
 | Address | Path |
@@ -395,14 +395,6 @@ gateway.withdrawSats({ amount: 50000, address: 'bc1q...', feeRateSatByte: 5 })
 | `user@domain` | `fundsWithdraw` through `paylnaddress` |
 | Onchain BTC address | `fundsWithdraw` through `sendtoaddress` |
 | BOLT11 invoice | Returns `invalid_address` until `@coinexams/lightning` adds `/payinvoice` |
-
-The CLI runs as root or with passwordless sudo, reads the local Phoenix config and never starts the MCP server. Pass the same `--storage` as the server so the lock and audit log are shared.
-
-```bash
-degreesign-mcp stats --storage /srv/example/mcp
-degreesign-mcp withdraw --storage /srv/example/mcp --sats 1000 --to user@wallet.example
-degreesign-mcp withdraw --storage /srv/example/mcp --sats 50000 --to bc1q... --fee-rate 5
-```
 
 ## Running under pm2
 
@@ -494,7 +486,7 @@ Source layout:
 
 ```text
 src/index.ts        public entry
-src/cli.ts          admin and agent binary
+src/cli.ts          agent connector binary
 src/types.ts        every type and enum
 src/core/           schema, errors, auth, secrets, rate limit
 src/payments/       lightning, evm, pack, x402, withdraw
