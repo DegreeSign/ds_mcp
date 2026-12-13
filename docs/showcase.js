@@ -24,7 +24,7 @@
         },
         {
             label: "Challenged",
-            method: "POST /credits/pack",
+            method: "POST /account/pack",
             status: "402 · payment required",
             note: "Payment-Required and WWW-Authenticate carry the same challenge.",
             body: {
@@ -48,7 +48,7 @@
         },
         {
             label: "Settled",
-            method: "POST /credits/pack",
+            method: "POST /account/pack",
             status: "200 · payment-signature",
             note: "One key and one grant line are written before the reply.",
             body: {

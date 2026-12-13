@@ -8,7 +8,7 @@ import {
     McpSettings,
     McpToolDescriptor,
 } from '../types';
-import { paymentCardOf } from '../catalog/catalog';
+import { catalogPricing, paymentCardOf } from '../catalog/catalog';
 
 const
     /** Url host part */
@@ -28,8 +28,8 @@ const
             routeMap = {
                 [McpManifestRoute.mcp]:
                     `${settings.publicUrl}${McpRoute.mcp}`,
-                [McpManifestRoute.me]:
-                    `${settings.publicUrl}${McpRoute.me}`,
+                [McpManifestRoute.account]:
+                    `${settings.publicUrl}${McpRoute.account}`,
                 [McpManifestRoute.pricing]:
                     `${settings.publicUrl}${McpRoute.pricing}`,
                 ...(paid ? {
@@ -67,6 +67,7 @@ const
             install: settings.install,
             payment: paymentCardOf({ settings }),
             tools: rows,
+            pricing: catalogPricing({ settings }),
         };
     },
     /** Llms txt section */

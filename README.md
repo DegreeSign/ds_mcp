@@ -314,10 +314,10 @@ The package always adds two free tools, so an agent can price the surface and ch
 | Route | Method | Behaviour |
 |---|---|---|
 | `/mcp` | `POST` | JSON-RPC. Free tools keyless, paid tools with `Authorization: Bearer ds_…` or `key` plus `signature`. |
-| `/me` | `GET` | Balance for the bearer token; `401` when it is missing or unknown. |
-| `/.well-known/mcp.json` | `GET` | Service manifest: schema version, service, routes, install hints, pack and tools. |
-| `/credits/pack` | `POST` | 402 challenge, settle in sats or USDC, mint a key and credits. |
-| `/credits/session` | `POST` | Create a device top-up or poll with `{ fingerprint, c }`. |
+| `/account` | `GET` | Balance for the bearer token; `401` when it is missing or unknown. |
+| `/.well-known/mcp.json` | `GET` | Service manifest: schema version, service, routes, install hints, pack, tools and the price card. |
+| `/account/pack` | `POST` | 402 challenge, settle in sats or USDC, mint a key and credits. |
+| `/account/session` | `POST` | Create a device top-up or poll with `{ fingerprint, c }`. |
 | `/.well-known/x402.json` | `GET` | Live payment manifest. |
 | `/.well-known/mcp_pricing.json` | `GET` | The same price card as `get_pricing`. |
 
@@ -325,7 +325,7 @@ Payment routes are registered only when at least one tool costs credits. Every a
 
 ## How a 402 pack works
 
-1. A client posts to `/credits/pack`. The reply is `402` with `PAYMENT-REQUIRED` (x402) and, when a Lightning rail is configured, `WWW-Authenticate` (L402). It carries one Lightning accept plus one accept per configured EVM rail. A client that does not accept JSON gets a plain-text price card.
+1. A client posts to `/account/pack`. The reply is `402` with `PAYMENT-REQUIRED` (x402) and, when a Lightning rail is configured, `WWW-Authenticate` (L402). It carries one Lightning accept plus one accept per configured EVM rail. A client that does not accept JSON gets a plain-text price card.
 2. The client pays the invoice, or signs an EIP-3009 authorisation for the stablecoin amount.
 3. The client resends the request with `Authorization: L402 <macaroon>:<preimage>` or `PAYMENT-SIGNATURE` (base64 payload).
 4. The gateway verifies, claims the settlement once, mints `{ credits, key, hmac }` and replies with a `PAYMENT-RESPONSE` receipt.

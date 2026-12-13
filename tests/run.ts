@@ -736,7 +736,7 @@ const rpcSuite = async () => {
         label: `drained refusal offers top-up`,
         ok: `${topUp?.qr}`.startsWith(`data:image/png;base64,`)
             && `${topUp?.invoice}`.startsWith(`lnbc`)
-            && `${topUp?.poll}`.endsWith(`/credits/session`)
+            && `${topUp?.poll}`.endsWith(`/account/session`)
             && !!topUp?.code
             && !!topUp?.fingerprint,
         detail: `${topUp?.sats} sats / ${topUp?.credits} credits`,
@@ -805,7 +805,7 @@ const httpSuite = async () => {
             await pricing.text(),
         ),
         manifest = await fetch(`${base}/.well-known/x402.json`),
-        pack = await postJson({ url: `${base}/credits/pack`, body: {} });
+        pack = await postJson({ url: `${base}/account/pack`, body: {} });
 
     check({
         label: `http initialize`,
@@ -892,7 +892,7 @@ const httpSuite = async () => {
     });
 
     const session = await postJson({
-        url: `${base}/credits/session`,
+        url: `${base}/account/session`,
         body: { fingerprint: `device` },
     });
     check({
@@ -926,7 +926,7 @@ const freeSuite = async () => {
     };
 
     const
-        pack = await postJson({ url: `${base}/credits/pack`, body: {} }),
+        pack = await postJson({ url: `${base}/account/pack`, body: {} }),
         manifest = await fetch(`${base}/.well-known/x402.json`),
         stats = handle.stats();
 
@@ -1107,7 +1107,7 @@ const serviceSuite = async () => {
         storageDir = fixtureDir(),
         install: McpInstall = {
             prefix: `EX`,
-            topUp: `https://mcp.example.com/credits/pack`,
+            topUp: `https://mcp.example.com/account/pack`,
         },
         declaration: McpToolDeclaration = {
             name: `stat_tool`,
@@ -1183,10 +1183,10 @@ const serviceSuite = async () => {
                 id: 21,
             }),
         }),
-        me = await fetch(`${base}/me`, { headers: bearer }),
+        me = await fetch(`${base}/account`, { headers: bearer }),
         meText = await me.text(),
         meData = fixtureJson<McpBalanceData>(meText),
-        unknown = await fetch(`${base}/me`, {
+        unknown = await fetch(`${base}/account`, {
             headers: {
                 authorization:
                     `Bearer ds_00000000-0000-4000-8000-000000000000`,
@@ -1216,17 +1216,25 @@ const serviceSuite = async () => {
         ok: Object.keys(routes || {}).length === 6
             && routes?.[McpManifestRoute.mcp]
                 === `https://mcp.example.com/mcp`
-            && routes?.[McpManifestRoute.me]
-                === `https://mcp.example.com/me`
+            && routes?.[McpManifestRoute.account]
+                === `https://mcp.example.com/account`
             && routes?.[McpManifestRoute.pricing]
                 === `https://mcp.example.com/.well-known/mcp_pricing.json`
             && routes?.[McpManifestRoute.paymentManifest]
                 === `https://mcp.example.com/.well-known/x402.json`
             && routes?.[McpManifestRoute.pack]
-                === `https://mcp.example.com/credits/pack`
+                === `https://mcp.example.com/account/pack`
             && routes?.[McpManifestRoute.session]
-                === `https://mcp.example.com/credits/session`,
+                === `https://mcp.example.com/account/session`,
         detail: JSON.stringify(routes),
+    });
+    check({
+        label: `service manifest carries pricing`,
+        ok: manifestData?.pricing?.service === `example`
+            && manifestData?.pricing?.endpoint
+                === `https://mcp.example.com/mcp`
+            && (manifestData?.pricing?.tools || []).length === 7,
+        detail: `${manifestData?.pricing?.tools?.length} rows`,
     });
     check({
         label: `service manifest install`,
@@ -1326,7 +1334,7 @@ const packSuite = async () => {
             && !!required
             && required.accepts[0]?.network.startsWith(`lnbtc:`)
             && required.accepts[0]?.asset === `BTC`
-            && required.resource.url === `${settings.publicUrl}/credits/pack`,
+            && required.resource.url === `${settings.publicUrl}/account/pack`,
         detail: challenge.text,
     });
 

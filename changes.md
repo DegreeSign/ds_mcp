@@ -1,5 +1,10 @@
 ## DegreeSign MCP - Change Log
 
+## 0.2.1
+- The account routes move under `/account`.
+- `McpManifestRoute.me` is now `account`.
+- Manifest includes the price card.
+
 ## 0.1.9
 - `McpSite.writeAssets` is now `staticAssets({ wellKnownDir })`.
 - `staticAssets` also writes the price card.

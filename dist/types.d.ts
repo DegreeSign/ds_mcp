@@ -88,15 +88,15 @@ declare enum McpRoute {
     /** Json rpc surface */
     mcp = "/mcp",
     /** Credit pack */
-    pack = "/credits/pack",
+    pack = "/account/pack",
     /** Device top-up */
-    session = "/credits/session",
+    session = "/account/session",
     /** Payment manifest */
     manifest = "/.well-known/x402.json",
     /** Price card */
     pricing = "/.well-known/mcp_pricing.json",
     /** Caller account */
-    me = "/me",
+    account = "/account",
     /** Service manifest */
     serviceManifest = "/.well-known/mcp.json"
 }
@@ -105,7 +105,7 @@ declare enum McpManifestRoute {
     /** Json rpc surface */
     mcp = "mcp",
     /** Caller account */
-    me = "me",
+    account = "account",
     /** Price card */
     pricing = "pricing",
     /** Payment manifest */
@@ -323,6 +323,8 @@ interface McpServiceManifest {
     payment?: McpPricingRow[];
     /** Tool descriptors */
     tools: McpManifestTool[];
+    /** Price card */
+    pricing: McpPricingData;
 }
 /** Build time emitted file */
 interface McpAsset {

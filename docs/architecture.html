@@ -510,7 +510,7 @@ f(`schema`, `surface`, `schema.ts`, `src/core/schema.ts`, 95);
 f(`errors`, `surface`, `errors.ts`, `src/core/errors.ts`, 20);
 f(`pack`, `surface`, `pack.ts`, `src/payments/pack.ts`, 337);
 f(`session`, `surface`, `session.ts`, `src/gateway/session.ts`, 309);
-f(`manifest`, `surface`, `manifest.ts`, `src/publish/manifest.ts`, 147);
+f(`manifest`, `surface`, `manifest.ts`, `src/publish/manifest.ts`, 148);
 f(`node`, `settle`, `lightning.ts`, `src/payments/lightning.ts`, 35);
 f(`evm`, `settle`, `evm.ts`, `src/payments/evm.ts`, 165);
 f(`x402`, `settle`, `x402.ts`, `src/payments/x402.ts`, 84);
@@ -522,12 +522,12 @@ f(`auth`, `state`, `auth.ts`, `src/core/auth.ts`, 63);
 f(`rate`, `state`, `rate.ts`, `src/core/rate.ts`, 47);
 f(`secrets`, `state`, `secrets.ts`, `src/core/secrets.ts`, 74);
 f(`config`, `state`, `config.ts`, `src/catalog/config.ts`, 349);
-f(`types`, `types`, `types.ts`, `src/types.ts`, 1777);
+f(`types`, `types`, `types.ts`, `src/types.ts`, 1779);
 f(`build`, `build`, `build.ts`, `src/publish/build.ts`, 46);
 f(`pkg`, `build`, `package.json`, `package.json`, 81);
 f(`bundle`, `build`, `webpack.config.ts`, `webpack.config.ts`, 58);
 f(`bin`, `build`, `degreesign-mcp.js`, `bin/degreesign-mcp.js`, 2);
-f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2231);
+f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2239);
 
 n(`host`, `input`, 0, `Request`,
     `pm2 · MCP client · operator shell`,
@@ -837,6 +837,7 @@ e(`site.create`, `config.resolve`, `call`);
 e(`site.create`, `catalog.build`, `call`);
 e(`site.create`, `catalog.pricing`, `call`);
 e(`site.create`, `manifest.build`, `call`);
+e(`manifest.build`, `catalog.pricing`, `call`);
 e(`site.create`, `manifest.llms`, `call`);
 e(`site.create`, `manifest.snippets`, `call`);
 e(`site.create`, `gate.start`, `call`);
