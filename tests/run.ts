@@ -801,9 +801,6 @@ const httpSuite = async () => {
         getMcp = await fetch(`${base}/mcp`),
         putMcp = await fetch(`${base}/mcp`, { method: `PUT` }),
         pricing = await fetch(`${base}/.well-known/mcp_pricing.json`),
-        pricingData = fixtureJson<{ payment?: { amount?: number }[] }>(
-            await pricing.text(),
-        ),
         manifest = await fetch(`${base}/.well-known/x402.json`),
         pack = await postJson({ url: `${base}/account/pack`, body: {} });
 
@@ -814,8 +811,8 @@ const httpSuite = async () => {
     check({ label: `http get mcp 404`, ok: getMcp.status === 404 });
     check({ label: `http put mcp 204`, ok: putMcp.status === 204 });
     check({
-        label: `http pricing card`,
-        ok: pricing.status === 200 && pricingData?.payment?.[0]?.amount === 21,
+        label: `http pricing card gone`,
+        ok: pricing.status === 404,
     });
     check({
         label: `http manifest no node 503`,
@@ -1213,13 +1210,11 @@ const serviceSuite = async () => {
     });
     check({
         label: `service manifest routes`,
-        ok: Object.keys(routes || {}).length === 6
+        ok: Object.keys(routes || {}).length === 5
             && routes?.[McpManifestRoute.mcp]
                 === `https://mcp.example.com/mcp`
             && routes?.[McpManifestRoute.account]
                 === `https://mcp.example.com/account`
-            && routes?.[McpManifestRoute.pricing]
-                === `https://mcp.example.com/.well-known/mcp_pricing.json`
             && routes?.[McpManifestRoute.paymentManifest]
                 === `https://mcp.example.com/.well-known/x402.json`
             && routes?.[McpManifestRoute.pack]

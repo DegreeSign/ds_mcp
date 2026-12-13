@@ -93,8 +93,6 @@ declare enum McpRoute {
     session = "/account/session",
     /** Payment manifest */
     manifest = "/.well-known/x402.json",
-    /** Price card */
-    pricing = "/.well-known/mcp_pricing.json",
     /** Caller account */
     account = "/account",
     /** Service manifest */
@@ -106,8 +104,6 @@ declare enum McpManifestRoute {
     mcp = "mcp",
     /** Caller account */
     account = "account",
-    /** Price card */
-    pricing = "pricing",
     /** Payment manifest */
     paymentManifest = "paymentManifest",
     /** Credit pack */

@@ -330,19 +330,7 @@ const
             };
 
             if (options.pricing) {
-                const
-                    pricingUrl = manifest.routes[McpManifestRoute.pricing],
-                    pricing = await fetch(pricingUrl);
-                if (!pricing.ok) {
-                    console.error(`pricing ${pricing.status}`);
-                    process.exitCode = 1;
-                    return;
-                };
-                console.log(JSON.stringify(
-                    await pricing.json() as McpJson,
-                    null,
-                    2,
-                ));
+                console.log(JSON.stringify(manifest.pricing, null, 2));
                 return;
             };
 

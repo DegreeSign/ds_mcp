@@ -19,8 +19,6 @@ import type {
 const
     /** Manifest asset path */
     manifestFile = McpRoute.serviceManifest.replace(/^\/+/, ``),
-    /** Price card asset path */
-    pricingFile = McpRoute.pricing.replace(/^\/+/, ``),
     /** Indented json text */
     jsonText = (value: object): string =>
         `${JSON.stringify(value, undefined, 2)}\n`,
@@ -62,10 +60,6 @@ const
                 {
                     path: manifestFile,
                     content: jsonText(manifest),
-                },
-                {
-                    path: pricingFile,
-                    content: jsonText(pricing),
                 },
             ];
 

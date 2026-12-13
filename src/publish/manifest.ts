@@ -1,6 +1,7 @@
 import {
     McpChain,
     McpClientSnippets,
+    McpDefaultTool,
     McpManifestRoute,
     McpManifestTool,
     McpRoute,
@@ -30,8 +31,6 @@ const
                     `${settings.publicUrl}${McpRoute.mcp}`,
                 [McpManifestRoute.account]:
                     `${settings.publicUrl}${McpRoute.account}`,
-                [McpManifestRoute.pricing]:
-                    `${settings.publicUrl}${McpRoute.pricing}`,
                 ...(paid ? {
                     [McpManifestRoute.paymentManifest]:
                         `${settings.publicUrl}${McpRoute.manifest}`,
@@ -88,7 +87,7 @@ const
                 `Endpoint (POST only): ${manifest.endpoint}`,
                 `Docs: ${service.docs || site}`,
                 ...(paid ? [`Credits: ${routes[McpManifestRoute.pack]}`] : []),
-                `Pricing: ${routes[McpManifestRoute.pricing]}`,
+                `Pricing: call ${McpDefaultTool.pricing} on the endpoint`,
                 ...(paid
                     ? [`Manifest: ${routes[McpManifestRoute.paymentManifest]}`]
                     : []),

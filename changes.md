@@ -1,5 +1,11 @@
 ## DegreeSign MCP - Change Log
 
+## 0.2.2
+- `McpRoute.pricing` and `McpManifestRoute.pricing` are removed.
+- The price card route is removed.
+- `staticAssets` stops writing the price card.
+- The `--pricing` command reads the manifest.
+
 ## 0.2.1
 - The account routes move under `/account`.
 - `McpManifestRoute.me` is now `account`.

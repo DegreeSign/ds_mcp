@@ -162,9 +162,9 @@ const section = mcp.llmsSection()
 const { desktop, cursor, http } = mcp.clientSnippets()
 ```
 
-`staticAssets({ wellKnownDir })` writes the static discovery files into the `.well-known` folder of a web root, for example `public_html/.well-known`: `mcp.json` (the service manifest) and `mcp_pricing.json` (the price card). Call it from a build script or webpack config; it creates missing folders and never starts the listener.
+`staticAssets({ wellKnownDir })` writes the static discovery files into the `.well-known` folder of a web root, for example `public_html/.well-known`: `mcp.json` (the service manifest, price card included). Call it from a build script or webpack config; it creates missing folders and never starts the listener.
 
-For a webpack build, register the plugin with the same site and emit both files as compilation assets:
+For a webpack build, register the plugin with the same site and emit the manifest as a compilation asset:
 
 ```ts
 new McpBuildPlugin({
@@ -257,7 +257,7 @@ payment: [
 
 `amount` is sats for the Lightning rail and token units for an EVM rail. `payTo` is required on EVM rails and every rail carries its own address. A Lightning-only, an EVM-only or a mixed array all validate; without a Lightning rail the device top-up route replies `unavailable`.
 
-The free `get_pricing` tool and `/.well-known/mcp_pricing.json` publish the same list:
+The free `get_pricing` tool publishes this list, and the service manifest embeds it:
 
 ```json
 {
@@ -300,7 +300,7 @@ The package always adds two free tools, so an agent can price the surface and ch
 
 | Tool | Returns |
 |---|---|
-| `get_pricing` | Accepted rails with their coin, chain, amount and credits, plus per-tool credits, endpoint and docs. Same card as `/.well-known/mcp_pricing.json`. |
+| `get_pricing` | Accepted rails with their coin, chain, amount and credits, plus per-tool credits, endpoint and docs. Also embedded in the service manifest. |
 | `get_balance` | The caller's balance and per-tool usage. Free, never debits, never shows another client. |
 
 `get_balance` identifies the caller from the bearer token or from the `key` and `signature` in the same JSON-RPC body:
@@ -319,7 +319,6 @@ The package always adds two free tools, so an agent can price the surface and ch
 | `/account/pack` | `POST` | 402 challenge, settle in sats or USDC, mint a key and credits. |
 | `/account/session` | `POST` | Create a device top-up or poll with `{ fingerprint, c }`. |
 | `/.well-known/x402.json` | `GET` | Live payment manifest. |
-| `/.well-known/mcp_pricing.json` | `GET` | The same price card as `get_pricing`. |
 
 Payment routes are registered only when at least one tool costs credits. Every alias from `aliases` answers the same surface as `/mcp`.
 
@@ -347,7 +346,7 @@ The command reads `https://coinexams.com/.well-known/mcp.json`, bridges stdin to
 | Flag | Behaviour |
 |---|---|
 | `--balance` | Call `get_balance` and print the reply. |
-| `--pricing` | Fetch the published price card. |
+| `--pricing` | Print the price card from the manifest. |
 | `--tools` | List the tools the gateway serves. |
 | `--forget` | Delete the stored token for that host. |
 
