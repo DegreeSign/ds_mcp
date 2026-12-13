@@ -2,9 +2,9 @@ import QRCode from 'qrcode';
 
 const
     /** Qr image width (px) */
-    payQrWidth = 320,
+    payQrWidth = 360,
     /** Qr quiet zone (modules) */
-    payQrMargin = 1,
+    payQrMargin = 5,
     /** Scan-ready qr of a bolt11 invoice */
     payQr = async ({ invoice }: { invoice: string }): Promise<string> =>
         QRCode.toDataURL(invoice, {
