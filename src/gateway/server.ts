@@ -171,18 +171,6 @@ const
                 fun: ({ res }: McpData) =>
                     replyJson({ res, status: 200, data: pricing }),
             }, {
-                endPoint: routeOf(McpRoute.health),
-                method: `GET`,
-                task: `MCP health`,
-                fun: ({ res }: McpData) => replyJson({
-                    res,
-                    status: 200,
-                    data: {
-                        service: settings.service.name,
-                        ok: true,
-                    },
-                }),
-            }, {
                 endPoint: routePathOf({ route: McpManifestRoute.me }),
                 method: `GET`,
                 task: `MCP account`,

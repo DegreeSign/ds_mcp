@@ -1,5 +1,13 @@
 ## DegreeSign MCP - Change Log
 
+## 0.1.9
+- `McpSite.writeAssets` is now `staticAssets({ wellKnownDir })`.
+- `staticAssets` also writes the price card.
+- The price card route is `/.well-known/mcp_pricing.json`.
+- The `/health` route is removed.
+- `registryBuild` and the registry types are removed.
+- `McpSiteConfig.domain` is removed.
+
 ## 0.1.5
 - `McpRefused.payment` carries a `McpTopUp` offer, with a scan-ready QR data URI, on a refused paid call.
 - `McpTopUp`, `McpSessionOpen` and `McpSessionRefused` are exported.

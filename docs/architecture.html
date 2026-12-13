@@ -497,12 +497,12 @@ const e = (from, to, kind) => EDGES.push({ from, to, kind });
 const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
-f(`entry`, `entry`, `index.ts`, `src/index.ts`, 201);
+f(`entry`, `entry`, `index.ts`, `src/index.ts`, 193);
 f(`cli`, `entry`, `cli.ts`, `src/cli.ts`, 58);
 f(`connect`, `entry`, `connect.ts`, `src/client/connect.ts`, 396);
 f(`store`, `entry`, `store.ts`, `src/client/store.ts`, 88);
-f(`site`, `entry`, `site.ts`, `src/publish/site.ts`, 133);
-f(`gate`, `gate`, `server.ts`, `src/gateway/server.ts`, 407);
+f(`site`, `entry`, `site.ts`, `src/publish/site.ts`, 129);
+f(`gate`, `gate`, `server.ts`, `src/gateway/server.ts`, 395);
 f(`rpc`, `surface`, `rpc.ts`, `src/gateway/rpc.ts`, 362);
 f(`catalog`, `surface`, `catalog.ts`, `src/catalog/catalog.ts`, 124);
 f(`resolve`, `surface`, `resolve.ts`, `src/catalog/resolve.ts`, 87);
@@ -510,7 +510,7 @@ f(`schema`, `surface`, `schema.ts`, `src/core/schema.ts`, 95);
 f(`errors`, `surface`, `errors.ts`, `src/core/errors.ts`, 20);
 f(`pack`, `surface`, `pack.ts`, `src/payments/pack.ts`, 337);
 f(`session`, `surface`, `session.ts`, `src/gateway/session.ts`, 309);
-f(`manifest`, `surface`, `manifest.ts`, `src/publish/manifest.ts`, 178);
+f(`manifest`, `surface`, `manifest.ts`, `src/publish/manifest.ts`, 147);
 f(`node`, `settle`, `lightning.ts`, `src/payments/lightning.ts`, 35);
 f(`evm`, `settle`, `evm.ts`, `src/payments/evm.ts`, 165);
 f(`x402`, `settle`, `x402.ts`, `src/payments/x402.ts`, 84);
@@ -522,17 +522,17 @@ f(`auth`, `state`, `auth.ts`, `src/core/auth.ts`, 63);
 f(`rate`, `state`, `rate.ts`, `src/core/rate.ts`, 47);
 f(`secrets`, `state`, `secrets.ts`, `src/core/secrets.ts`, 74);
 f(`config`, `state`, `config.ts`, `src/catalog/config.ts`, 349);
-f(`types`, `types`, `types.ts`, `src/types.ts`, 1814);
+f(`types`, `types`, `types.ts`, `src/types.ts`, 1777);
 f(`build`, `build`, `build.ts`, `src/publish/build.ts`, 46);
 f(`pkg`, `build`, `package.json`, `package.json`, 81);
 f(`bundle`, `build`, `webpack.config.ts`, `webpack.config.ts`, 58);
 f(`bin`, `build`, `degreesign-mcp.js`, `bin/degreesign-mcp.js`, 2);
-f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2233);
+f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2231);
 
 n(`host`, `input`, 0, `Request`,
     `pm2 · MCP client · operator shell`,
     `The provider process, its MCP clients and the admin shell.`);
-n(`entry`, `public`, 107, `public exports`,
+n(`entry`, `public`, 103, `public exports`,
     `startMcpServer · createMcp · schema builders`,
     `The gateway, the site builder, the schema helpers and the public types.`);
 n(`cli`, `parse`, 20, `cliParse`,
@@ -586,14 +586,14 @@ n(`store`, `write`, 50, `tokenWrite`,
 n(`store`, `forget`, 72, `tokenForget`,
     `({ host }) => boolean`,
     `Delete one stored token file.`);
-n(`site`, `create`, 29, `createMcp`,
+n(`site`, `create`, 28, `createMcp`,
     `(config: McpSiteConfig) => McpSite`,
     `Resolve one site once: catalog, price card and manifest, with no listener.`);
-n(`site`, `assets`, 62, `assets`,
+n(`site`, `assets`, 61, `assets`,
     `() => McpAsset[]`,
-    `Render the service manifest and the registry file as text assets.`);
-n(`site`, `write`, 119, `writeAssets`,
-    `({ outDir }) => void`,
+    `Render the service manifest and the price card as text assets.`);
+n(`site`, `write`, 115, `staticAssets`,
+    `({ wellKnownDir }) => void`,
     `Write the same assets to disk for a plain build script.`);
 n(`gate`, `start`, 63, `startMcpServer`,
     `(config: McpServerConfig) => McpServerHandle`,
@@ -601,7 +601,7 @@ n(`gate`, `start`, 63, `startMcpServer`,
 n(`gate`, `call`, 104, `mcpCall`,
     `({ p }) => Promise<void>`,
     `Verify the signed body, dispatch one JSON-RPC message and reply.`);
-n(`gate`, `listen`, 294, `listen`,
+n(`gate`, `listen`, 282, `listen`,
     `(request: APIData<McpData>) => void`,
     `Run the guard, the body cap and the call rate limit before any handler.`);
 n(`rpc`, `topUp`, 124, `topUpOf`,
@@ -616,7 +616,7 @@ n(`rpc`, `schema`, 63, `schemaFits`,
 n(`rpc`, `defaults`, 28, `applyDefaults`,
     `({ schema, value }) => McpJson`,
     `Fill the missing arguments from the schema defaults before validation.`);
-n(`catalog`, `build`, 57, `catalogBuild`,
+n(`catalog`, `build`, 60, `catalogBuild`,
     `({ settings }) => McpCatalog`,
     `Build descriptors and handlers, including the two default tools.`);
 n(`resolve`, `runner`, 30, `toolRunner`,
@@ -676,16 +676,13 @@ n(`session`, `create`, 171, `sessionCreate`,
 n(`session`, `poll`, 182, `sessionPoll`,
     `({ deps, res, code, fp }) => void`,
     `Report pending or mint the key once the invoice is paid.`);
-n(`manifest`, `build`, 27, `manifestBuild`,
+n(`manifest`, `build`, 20, `manifestBuild`,
     `({ settings, tools }) => McpServiceManifest`,
     `Turn the resolved settings and descriptors into the service manifest.`);
-n(`manifest`, `registry`, 80, `registryBuild`,
-    `({ manifest, domain }) => McpRegistryServer`,
-    `Derive the registry server file from the manifest endpoint.`);
-n(`manifest`, `llms`, 103, `llmsSection`,
+n(`manifest`, `llms`, 73, `llmsSection`,
     `({ manifest }) => string`,
     `Write the llms txt section that advertises the endpoint and the prices.`);
-n(`manifest`, `snippets`, 146, `clientSnippets`,
+n(`manifest`, `snippets`, 116, `clientSnippets`,
     `({ manifest }) => McpClientSnippets`,
     `Render the desktop, cursor and curl setup snippets.`);
 n(`node`, `client`, 5, `LightningNode`,
@@ -772,23 +769,23 @@ n(`config`, `pay`, 174, `paymentResolve`,
 n(`config`, `rows`, 45, `chainRows`,
     `McpChainRow[]`,
     `The bundled mainnet stablecoin table with domains and decimals.`);
-n(`types`, `config`, 609, `McpServerConfig`,
+n(`types`, `config`, 577, `McpServerConfig`,
     `port · publicUrl · storageDir · service · tools · payment`,
     `The one object a provider writes; everything else is derived.`);
-n(`types`, `tool`, 488, `McpToolDefinition`,
+n(`types`, `tool`, 456, `McpToolDefinition`,
     `name · description · credits · inputSchema · run`,
     `One gated tool: its price, its schema and its handler.`);
-n(`types`, `settings`, 755, `McpSettings`,
+n(`types`, `settings`, 721, `McpSettings`,
     `resolved config plus limits`,
     `The validated config every module receives after boot.`);
-n(`types`, `ledger`, 1500, `McpLedger`,
+n(`types`, `ledger`, 1499, `McpLedger`,
     `grant · charge · refund · balance`,
     `The credit surface every protocol module depends on.`);
-n(`types`, `stats`, 1130, `McpStatsData`,
+n(`types`, `stats`, 1118, `McpStatsData`,
     `calls · credits · users · toolsUsage · withdrawals`,
     `The admin stats view returned by the handle.`);
-n(`types`, `site`, 1446, `McpSite`,
-    `start · stats · assets · writeAssets · llmsSection`,
+n(`types`, `site`, 1445, `McpSite`,
+    `start · stats · assets · staticAssets · llmsSection`,
     `The assembled site a build plugin or the host starts and reads.`);
 n(`build`, `plugin`, 11, `McpBuildPlugin`,
     `class McpBuildPlugin`,
@@ -840,7 +837,6 @@ e(`site.create`, `config.resolve`, `call`);
 e(`site.create`, `catalog.build`, `call`);
 e(`site.create`, `catalog.pricing`, `call`);
 e(`site.create`, `manifest.build`, `call`);
-e(`site.create`, `manifest.registry`, `call`);
 e(`site.create`, `manifest.llms`, `call`);
 e(`site.create`, `manifest.snippets`, `call`);
 e(`site.create`, `gate.start`, `call`);
@@ -976,8 +972,8 @@ FLOWS.build = {
     steps: [
         step([`host.input`, `site.create`, `manifest.build`],
             ` The host assembles a site once, without starting a listener.`),
-        step([`manifest.registry`, `site.assets`],
-            ` The manifest and the registry server file are rendered as text.`),
+        step([`catalog.pricing`, `site.assets`],
+            ` The manifest and the price card are rendered as text.`),
         step([`build.apply`, `site.assets`],
             ` The build plugin taps the asset stage and emits each file.`),
         step([`site.write`],

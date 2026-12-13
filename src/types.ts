@@ -107,9 +107,7 @@ enum McpRoute {
     /** Payment manifest */
     manifest = `/.well-known/x402.json`,
     /** Price card */
-    pricing = `/pricing.json`,
-    /** Liveness probe */
-    health = `/health`,
+    pricing = `/.well-known/mcp_pricing.json`,
     /** Caller account */
     me = `/me`,
     /** Service manifest */
@@ -374,36 +372,6 @@ interface McpClientSnippets {
     cursor: string,
     /** Plain http config */
     http: string,
-}
-
-/** Registry transports */
-enum McpRegistryTransport {
-    /** Streamable http transport */
-    streamableHttp = `streamable-http`,
-}
-
-/** Registry remote endpoint */
-interface McpRegistryRemote {
-    /** Transport type */
-    type: McpRegistryTransport,
-    /** Remote url */
-    url: string,
-}
-
-/** Registry server file */
-interface McpRegistryServer {
-    /** Registry schema url */
-    $schema: string,
-    /** Registry server name */
-    name: string,
-    /** Display title */
-    title: string,
-    /** Agent facing summary */
-    description: string,
-    /** Service version */
-    version: string,
-    /** Remote endpoints */
-    remotes: McpRegistryRemote[],
 }
 
 /** Manifest builder input */
@@ -671,8 +639,6 @@ interface McpSiteConfig {
     guard?: McpGuard,
     /** Declarative tool resolver */
     resolve?: McpResolver,
-    /** Apex domain for registry name */
-    domain?: string,
 }
 
 /** Resolved limits */
@@ -1494,7 +1460,7 @@ interface McpSite {
     /** Build time files */
     assets: () => McpAsset[],
     /** Write build time files */
-    writeAssets: (input: { outDir: string }) => void,
+    staticAssets: (input: { wellKnownDir: string }) => void,
     /** Llms.txt section */
     llmsSection: () => string,
     /** Client setup snippets */
@@ -1689,7 +1655,6 @@ export {
     McpScheme,
     McpRoute,
     McpManifestRoute,
-    McpRegistryTransport,
     McpHttpMethod,
     McpFile,
     McpHeader,
@@ -1723,8 +1688,6 @@ export {
     McpManifestTool,
     McpAsset,
     McpClientSnippets,
-    McpRegistryRemote,
-    McpRegistryServer,
     McpManifestInput,
     McpBuildCompiler,
     McpBuildCompilation,

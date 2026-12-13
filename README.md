@@ -153,7 +153,7 @@ Everything else reads from the same object, with no second source of truth:
 await mcp.start()
 
 // build script
-mcp.writeAssets({ outDir: 'public' })
+mcp.staticAssets({ wellKnownDir: 'public_html/.well-known' })
 
 // llms.txt and llms-full.txt
 const section = mcp.llmsSection()
@@ -162,7 +162,9 @@ const section = mcp.llmsSection()
 const { desktop, cursor, http } = mcp.clientSnippets()
 ```
 
-For a webpack build, register the plugin with the same site and emit both the manifest and the registry descriptor:
+`staticAssets({ wellKnownDir })` writes the static discovery files into the `.well-known` folder of a web root, for example `public_html/.well-known`: `mcp.json` (the service manifest) and `mcp_pricing.json` (the price card). Call it from a build script or webpack config; it creates missing folders and never starts the listener.
+
+For a webpack build, register the plugin with the same site and emit both files as compilation assets:
 
 ```ts
 new McpBuildPlugin({
@@ -255,7 +257,7 @@ payment: [
 
 `amount` is sats for the Lightning rail and token units for an EVM rail. `payTo` is required on EVM rails and every rail carries its own address. A Lightning-only, an EVM-only or a mixed array all validate; without a Lightning rail the device top-up route replies `unavailable`.
 
-The free `get_pricing` tool and `/pricing.json` publish the same list:
+The free `get_pricing` tool and `/.well-known/mcp_pricing.json` publish the same list:
 
 ```json
 {
@@ -298,7 +300,7 @@ The package always adds two free tools, so an agent can price the surface and ch
 
 | Tool | Returns |
 |---|---|
-| `get_pricing` | Accepted rails with their coin, chain, amount and credits, plus per-tool credits, endpoint and docs. Same card as `/pricing.json`. |
+| `get_pricing` | Accepted rails with their coin, chain, amount and credits, plus per-tool credits, endpoint and docs. Same card as `/.well-known/mcp_pricing.json`. |
 | `get_balance` | The caller's balance and per-tool usage. Free, never debits, never shows another client. |
 
 `get_balance` identifies the caller from the bearer token or from the `key` and `signature` in the same JSON-RPC body:
@@ -317,8 +319,7 @@ The package always adds two free tools, so an agent can price the surface and ch
 | `/credits/pack` | `POST` | 402 challenge, settle in sats or USDC, mint a key and credits. |
 | `/credits/session` | `POST` | Create a device top-up or poll with `{ fingerprint, c }`. |
 | `/.well-known/x402.json` | `GET` | Live payment manifest. |
-| `/pricing.json` | `GET` | The same price card as `get_pricing`. |
-| `/health` | `GET` | Liveness. |
+| `/.well-known/mcp_pricing.json` | `GET` | The same price card as `get_pricing`. |
 
 Payment routes are registered only when at least one tool costs credits. Every alias from `aliases` answers the same surface as `/mcp`.
 
@@ -461,6 +462,7 @@ The package owns no daemon, so pm2 runs your entry file. Run it as root or with 
 | Export | Kind | Purpose |
 |---|---|---|
 | `startMcpServer` | function | Validate the config, start the listener and return the server handle. |
+| `createMcp` | function | Build one site: catalog, price card, manifest and `staticAssets` writer, without starting anything. |
 | `defaultToolDescriptors` | const | The two free descriptor rows, `get_pricing` and `get_balance`. |
 | `McpHttpMethod` | enum | Data route methods, `get` and `post`. |
 | `McpManifestRoute` | enum | Manifest route keys. |
@@ -494,7 +496,7 @@ src/core/           schema, errors, auth, secrets, rate limit
 src/payments/       lightning, evm, pack, x402, withdraw
 src/state/          credit ledger and usage counters
 src/catalog/        config, tool catalog, resolver
-src/publish/        manifest, registry, site, webpack plugin
+src/publish/        manifest, site, webpack plugin
 src/gateway/        server, JSON-RPC dispatch, device sessions
 src/client/         connect bridge and per-host token store
 ```

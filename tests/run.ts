@@ -782,7 +782,7 @@ const httpSuite = async () => {
         port = 19423,
         handle = startMcpServer(fixtureConfig({ storageDir, port })),
         base = `http://127.0.0.1:${port}`,
-        ready = await waitForPort({ url: `${base}/health` });
+        ready = await waitForPort({ url: `${base}/.well-known/mcp.json` });
 
     check({
         label: `http listener ready`,
@@ -800,11 +800,10 @@ const httpSuite = async () => {
         }),
         getMcp = await fetch(`${base}/mcp`),
         putMcp = await fetch(`${base}/mcp`, { method: `PUT` }),
-        pricing = await fetch(`${base}/pricing.json`),
+        pricing = await fetch(`${base}/.well-known/mcp_pricing.json`),
         pricingData = fixtureJson<{ payment?: { amount?: number }[] }>(
             await pricing.text(),
         ),
-        health = await fetch(`${base}/health`),
         manifest = await fetch(`${base}/.well-known/x402.json`),
         pack = await postJson({ url: `${base}/credits/pack`, body: {} });
 
@@ -818,7 +817,6 @@ const httpSuite = async () => {
         label: `http pricing card`,
         ok: pricing.status === 200 && pricingData?.payment?.[0]?.amount === 21,
     });
-    check({ label: `http health`, ok: health.status === 200 });
     check({
         label: `http manifest no node 503`,
         ok: manifest.status === 503,
@@ -919,7 +917,7 @@ const freeSuite = async () => {
             }],
         })),
         base = `http://127.0.0.1:${port}`,
-        ready = await waitForPort({ url: `${base}/health` });
+        ready = await waitForPort({ url: `${base}/.well-known/mcp.json` });
 
     if (!ready) {
         skipped++;
@@ -981,7 +979,7 @@ const resolveSuite = async () => {
 
     const
         base = `http://127.0.0.1:19425`,
-        ready = await waitForPort({ url: `${base}/health` });
+        ready = await waitForPort({ url: `${base}/.well-known/mcp.json` });
 
     if (!ready) {
         skipped++;
@@ -1044,7 +1042,7 @@ const originSuite = async () => {
 
     const
         base = `http://127.0.0.1:19426`,
-        ready = await waitForPort({ url: `${base}/health` });
+        ready = await waitForPort({ url: `${base}/.well-known/mcp.json` });
 
     if (!ready) {
         skipped++;
@@ -1162,7 +1160,7 @@ const serviceSuite = async () => {
 
     const
         base = `http://127.0.0.1:19427`,
-        ready = await waitForPort({ url: `${base}/health` });
+        ready = await waitForPort({ url: `${base}/.well-known/mcp.json` });
 
     if (!ready) {
         skipped++;
@@ -1221,7 +1219,7 @@ const serviceSuite = async () => {
             && routes?.[McpManifestRoute.me]
                 === `https://mcp.example.com/me`
             && routes?.[McpManifestRoute.pricing]
-                === `https://mcp.example.com/pricing.json`
+                === `https://mcp.example.com/.well-known/mcp_pricing.json`
             && routes?.[McpManifestRoute.paymentManifest]
                 === `https://mcp.example.com/.well-known/x402.json`
             && routes?.[McpManifestRoute.pack]

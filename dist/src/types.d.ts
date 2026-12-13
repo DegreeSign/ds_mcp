@@ -94,9 +94,7 @@ declare enum McpRoute {
     /** Payment manifest */
     manifest = "/.well-known/x402.json",
     /** Price card */
-    pricing = "/pricing.json",
-    /** Liveness probe */
-    health = "/health",
+    pricing = "/.well-known/mcp_pricing.json",
     /** Caller account */
     me = "/me",
     /** Service manifest */
@@ -342,33 +340,6 @@ interface McpClientSnippets {
     /** Plain http config */
     http: string;
 }
-/** Registry transports */
-declare enum McpRegistryTransport {
-    /** Streamable http transport */
-    streamableHttp = "streamable-http"
-}
-/** Registry remote endpoint */
-interface McpRegistryRemote {
-    /** Transport type */
-    type: McpRegistryTransport;
-    /** Remote url */
-    url: string;
-}
-/** Registry server file */
-interface McpRegistryServer {
-    /** Registry schema url */
-    $schema: string;
-    /** Registry server name */
-    name: string;
-    /** Display title */
-    title: string;
-    /** Agent facing summary */
-    description: string;
-    /** Service version */
-    version: string;
-    /** Remote endpoints */
-    remotes: McpRegistryRemote[];
-}
 /** Manifest builder input */
 interface McpManifestInput {
     /** Service identity */
@@ -612,8 +583,6 @@ interface McpSiteConfig {
     guard?: McpGuard;
     /** Declarative tool resolver */
     resolve?: McpResolver;
-    /** Apex domain for registry name */
-    domain?: string;
 }
 /** Resolved limits */
 interface McpLimits {
@@ -1375,8 +1344,8 @@ interface McpSite {
     /** Build time files */
     assets: () => McpAsset[];
     /** Write build time files */
-    writeAssets: (input: {
-        outDir: string;
+    staticAssets: (input: {
+        wellKnownDir: string;
     }) => void;
     /** Llms.txt section */
     llmsSection: () => string;
@@ -1568,4 +1537,4 @@ interface McpStatsDeps {
     /** Lightning node */
     node?: McpNode;
 }
-export { McpCoin, McpChain, McpScheme, McpRoute, McpManifestRoute, McpRegistryTransport, McpHttpMethod, McpFile, McpHeader, McpBodyType, McpError, McpMethod, McpRpcCode, McpDefaultTool, McpLedgerTag, McpRateTag, McpSessionStatus, McpWithdrawError, McpAddressKind, McpCliCommand, McpCliInput, McpConnectOptions, McpTokenFile, McpJson, McpJsonObject, McpToolOutput, McpLightningClient, McpContent, McpServerInfo, McpRpcResult, McpSchema, McpNetwork, McpCatalog, McpServiceConfig, McpInstall, McpServiceManifest, McpManifestTool, McpAsset, McpClientSnippets, McpRegistryRemote, McpRegistryServer, McpManifestInput, McpBuildCompiler, McpBuildCompilation, McpToolContext, McpToolRun, McpToolRunFn, McpToolDefinition, McpToolDeclaration, McpTool, McpResolveInput, McpResolver, McpPaymentRow, McpPricingRow, McpChainRow, McpLightningPack, McpPaymentSettings, McpGuard, McpGuardInput, McpLimitsConfig, McpServerConfig, McpSiteConfig, McpLimits, McpEvmSettings, McpEvmRow, McpSettings, McpSecrets, McpLedgerLine, McpToolUsage, McpClientState, McpPackRes, McpBalanceToolUsage, McpBalanceData, McpPricingTool, McpPricingData, McpToolPriceMeta, McpToolDescriptor, McpRefused, McpRpcRequest, McpRpcError, McpRpcResponse, McpToolCallParams, McpCallInput, McpUserStats, McpStatsToolUsage, McpFundsData, McpStatsData, McpStatsStored, McpStatsToolCounter, McpStatsFile, McpWithdrawInput, McpWithdrawResult, McpWithdrawAudit, McpSession, McpSessionObj, McpSessionReq, McpSessionCreate, McpSessionOpen, McpSessionRefused, McpSessionPoll, McpTopUp, McpAccept, McpResource, McpPaymentRequired, McpX402Accept, McpX402Resource, McpX402Manifest, McpRequest, McpData, McpReplyBody, McpEvmSettleRes, McpServerHandle, McpStartInput, McpSite, McpRateWindow, McpRateGuard, McpCreditTotals, McpLedger, McpStatsStore, McpNode, McpEvmSettler, McpRpcDeps, McpPackDeps, McpSessionDeps, McpManifestDeps, McpWithdrawDeps, McpStatsDeps, };
+export { McpCoin, McpChain, McpScheme, McpRoute, McpManifestRoute, McpHttpMethod, McpFile, McpHeader, McpBodyType, McpError, McpMethod, McpRpcCode, McpDefaultTool, McpLedgerTag, McpRateTag, McpSessionStatus, McpWithdrawError, McpAddressKind, McpCliCommand, McpCliInput, McpConnectOptions, McpTokenFile, McpJson, McpJsonObject, McpToolOutput, McpLightningClient, McpContent, McpServerInfo, McpRpcResult, McpSchema, McpNetwork, McpCatalog, McpServiceConfig, McpInstall, McpServiceManifest, McpManifestTool, McpAsset, McpClientSnippets, McpManifestInput, McpBuildCompiler, McpBuildCompilation, McpToolContext, McpToolRun, McpToolRunFn, McpToolDefinition, McpToolDeclaration, McpTool, McpResolveInput, McpResolver, McpPaymentRow, McpPricingRow, McpChainRow, McpLightningPack, McpPaymentSettings, McpGuard, McpGuardInput, McpLimitsConfig, McpServerConfig, McpSiteConfig, McpLimits, McpEvmSettings, McpEvmRow, McpSettings, McpSecrets, McpLedgerLine, McpToolUsage, McpClientState, McpPackRes, McpBalanceToolUsage, McpBalanceData, McpPricingTool, McpPricingData, McpToolPriceMeta, McpToolDescriptor, McpRefused, McpRpcRequest, McpRpcError, McpRpcResponse, McpToolCallParams, McpCallInput, McpUserStats, McpStatsToolUsage, McpFundsData, McpStatsData, McpStatsStored, McpStatsToolCounter, McpStatsFile, McpWithdrawInput, McpWithdrawResult, McpWithdrawAudit, McpSession, McpSessionObj, McpSessionReq, McpSessionCreate, McpSessionOpen, McpSessionRefused, McpSessionPoll, McpTopUp, McpAccept, McpResource, McpPaymentRequired, McpX402Accept, McpX402Resource, McpX402Manifest, McpRequest, McpData, McpReplyBody, McpEvmSettleRes, McpServerHandle, McpStartInput, McpSite, McpRateWindow, McpRateGuard, McpCreditTotals, McpLedger, McpStatsStore, McpNode, McpEvmSettler, McpRpcDeps, McpPackDeps, McpSessionDeps, McpManifestDeps, McpWithdrawDeps, McpStatsDeps, };

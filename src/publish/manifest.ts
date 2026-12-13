@@ -3,8 +3,6 @@ import {
     McpClientSnippets,
     McpManifestRoute,
     McpManifestTool,
-    McpRegistryServer,
-    McpRegistryTransport,
     McpRoute,
     McpServiceManifest,
     McpSettings,
@@ -13,11 +11,6 @@ import {
 import { paymentCardOf } from '../catalog/catalog';
 
 const
-    /** Registry schema url */
-    registrySchemaUrl =
-        `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`,
-    /** Registry fallback version */
-    registryVersion = `1.0.0`,
     /** Url host part */
     hostOf = ({ url }: { url: string }): string => {
         const host = /^[a-z]+:\/\/([^/:?#]+)/i.exec(url)?.[1];
@@ -74,29 +67,6 @@ const
             install: settings.install,
             payment: paymentCardOf({ settings }),
             tools: rows,
-        };
-    },
-    /** Registry server file */
-    registryBuild = ({ manifest, domain }: {
-        manifest: McpServiceManifest,
-        domain?: string,
-    }): McpRegistryServer => {
-        const
-            service = manifest.service,
-            host = `${domain || hostOf({ url: manifest.endpoint })}`
-                .trim().replace(/\/+$/, ``),
-            name = `${host.split(`.`).reverse().join(`.`)}/mcp`;
-
-        return {
-            $schema: registrySchemaUrl,
-            name,
-            title: service.title || service.name,
-            description: service.description || service.title || service.name,
-            version: service.version || registryVersion,
-            remotes: [{
-                type: McpRegistryTransport.streamableHttp,
-                url: manifest.endpoint,
-            }],
         };
     },
     /** Llms txt section */
@@ -174,5 +144,4 @@ export {
     clientSnippets,
     llmsSection,
     manifestBuild,
-    registryBuild,
 };

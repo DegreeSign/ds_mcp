@@ -1,12 +1,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { catalogBuild, catalogPricing } from '../catalog/catalog';
 import { configResolve } from '../catalog/config';
 import {
     clientSnippets,
     llmsSection,
     manifestBuild,
-    registryBuild,
 } from './manifest';
 import { McpChain, McpCoin, McpRoute } from '../types';
 import type {
@@ -18,10 +17,10 @@ import type {
 } from '../types';
 
 const
-    /** Registry asset name */
-    registryFile = `server.json`,
     /** Manifest asset path */
     manifestFile = McpRoute.serviceManifest.replace(/^\/+/, ``),
+    /** Price card asset path */
+    pricingFile = McpRoute.pricing.replace(/^\/+/, ``),
     /** Indented json text */
     jsonText = (value: object): string =>
         `${JSON.stringify(value, undefined, 2)}\n`,
@@ -65,11 +64,8 @@ const
                     content: jsonText(manifest),
                 },
                 {
-                    path: registryFile,
-                    content: jsonText(registryBuild({
-                        manifest,
-                        domain: config.domain,
-                    })),
+                    path: pricingFile,
+                    content: jsonText(pricing),
                 },
             ];
 
@@ -116,9 +112,9 @@ const
                 updated: new Date().toISOString(),
             },
             assets,
-            writeAssets: ({ outDir }) => {
+            staticAssets: ({ wellKnownDir }) => {
                 for (const asset of assets()) {
-                    const target = join(outDir, asset.path);
+                    const target = join(wellKnownDir, basename(asset.path));
                     mkdirSync(dirname(target), { recursive: true });
                     writeFileSync(target, asset.content);
                 };
