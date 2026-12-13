@@ -1,6 +1,6 @@
 {
   "name": "@degreesign/mcp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Self-hosted MCP monetisation gateway with JSON-RPC tools, credits and L402/x402 payments",
   "main": "dist/node/degreesign.node.min.js",
   "module": "dist/node/degreesign.node.min.js",
@@ -65,10 +65,12 @@
     "@coinexams/lightning": "^2.0.2",
     "@degreesign/server": "^1.1.1",
     "@degreesign/utils": "^1.0.5",
-    "@x402/core": "^2.33.0"
+    "@x402/core": "^2.33.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "@types/qrcode": "^1.5.6",
     "terser-webpack-plugin": "^5.3.11",
     "ts-loader": "^9.5.1",
     "ts-node": "^10.9.2",

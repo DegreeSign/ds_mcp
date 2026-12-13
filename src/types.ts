@@ -937,12 +937,34 @@ interface McpToolDescriptor {
     _meta?: McpToolPriceMeta,
 }
 
+/** Credit top-up offer */
+interface McpTopUp {
+    /** Pack price (sats) */
+    sats: number,
+    /** Credits on payment */
+    credits: number,
+    /** Bolt11 invoice */
+    invoice: string,
+    /** Scan-ready qr data uri */
+    qr: string,
+    /** Session code */
+    code: string,
+    /** Device fingerprint */
+    fingerprint: string,
+    /** Invoice expiry (ms) */
+    expiresAt: number,
+    /** Poll url */
+    poll: string,
+}
+
 /** Killed args result */
 interface McpRefused {
     /** Refusal reason */
     e: McpError,
     /** Packs to buy */
     packs?: number,
+    /** Lightning top-up offer */
+    payment?: McpTopUp,
 }
 
 /** Inbound json rpc message */
@@ -1266,7 +1288,18 @@ interface McpSessionCreate {
     invoice: string,
     /** Expiry (ms) */
     expiresAt: number,
+    /** Raw fingerprint when generated */
+    fingerprint?: string,
 }
+
+/** Session refusal */
+interface McpSessionRefused {
+    /** Refusal reason */
+    e: McpError,
+}
+
+/** Opened session result */
+type McpSessionOpen = McpSessionCreate | McpSessionRefused;
 
 /** Session poll reply */
 interface McpSessionPoll {
@@ -1570,6 +1603,10 @@ interface McpRpcDeps {
     ledger: McpLedger,
     /** Counter store */
     stats: McpStatsStore,
+    /** Lightning node */
+    node: McpNode,
+    /** Rate guard */
+    rate: McpRateGuard,
 }
 
 /** Pack deps */
@@ -1744,7 +1781,10 @@ export {
     McpSessionObj,
     McpSessionReq,
     McpSessionCreate,
+    McpSessionOpen,
+    McpSessionRefused,
     McpSessionPoll,
+    McpTopUp,
     McpAccept,
     McpResource,
     McpPaymentRequired,

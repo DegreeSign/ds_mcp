@@ -148,6 +148,8 @@ const
                             pricing,
                             ledger,
                             stats: counters,
+                            node,
+                            rate,
                         },
                     });
                     if (!rpc) {

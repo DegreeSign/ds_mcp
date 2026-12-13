@@ -499,7 +499,11 @@ const rpcSuite = async () => {
         pricing = catalogPricing({ settings }),
         ledger = ledgerOf({ storageDir }),
         stats = new Stats({ storageDir }),
-        deps = { settings, catalog, pricing, ledger, stats },
+        fake = fixtureClient(),
+        deps = { settings, catalog, pricing, ledger, stats,
+            node: fixtureNode({ fake }),
+            rate: new RateLimiter(),
+        },
         ask = ({ body, clientId }: {
             body: McpJsonObject,
             clientId?: string,
@@ -578,15 +582,27 @@ const rpcSuite = async () => {
             && !free?.result?._meta,
     });
 
+    const keylessPaid = await ask({
+        body: fixtureToolBody({
+            name: `paid_lookup`,
+            args: { id: `a` },
+            id: 7,
+        }),
+    });
     check({
         label: `paid tool needs key`,
-        ok: (await ask({
-            body: fixtureToolBody({
-                name: `paid_lookup`,
-                args: { id: `a` },
-                id: 7,
-            }),
-        }))?.error?.code === -32602,
+        ok: keylessPaid?.error?.code === -32602,
+    });
+    check({
+        label: `keyless refusal offers top-up`,
+        ok: `${keylessPaid?.error?.data?.payment?.qr}`
+            .startsWith(`data:image/png;base64,`)
+            && `${keylessPaid?.error?.data?.payment?.invoice}`
+                .startsWith(`lnbc`)
+            && keylessPaid?.error?.data?.payment?.sats === 21
+            && keylessPaid?.error?.data?.payment?.credits === 20
+            && !!keylessPaid?.error?.data?.payment?.fingerprint,
+        detail: `${keylessPaid?.error?.data?.payment?.sats} sats`,
     });
     check({
         label: `invalid args rejected`,
@@ -713,7 +729,17 @@ const rpcSuite = async () => {
             && out?.error?.code === -32001
             && out?.error?.data?.e === `no_credits`
             && out?.error?.data?.packs === 1,
-        detail: JSON.stringify(out),
+        detail: JSON.stringify(out?.error?.message),
+    });
+    const topUp = out?.error?.data?.payment;
+    check({
+        label: `drained refusal offers top-up`,
+        ok: `${topUp?.qr}`.startsWith(`data:image/png;base64,`)
+            && `${topUp?.invoice}`.startsWith(`lnbc`)
+            && `${topUp?.poll}`.endsWith(`/credits/session`)
+            && !!topUp?.code
+            && !!topUp?.fingerprint,
+        detail: `${topUp?.sats} sats / ${topUp?.credits} credits`,
     });
 
     const snapshot = stats.snapshot();

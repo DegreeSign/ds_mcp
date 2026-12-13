@@ -857,12 +857,33 @@ interface McpToolDescriptor {
     /** Descriptor meta */
     _meta?: McpToolPriceMeta;
 }
+/** Credit top-up offer */
+interface McpTopUp {
+    /** Pack price (sats) */
+    sats: number;
+    /** Credits on payment */
+    credits: number;
+    /** Bolt11 invoice */
+    invoice: string;
+    /** Scan-ready qr data uri */
+    qr: string;
+    /** Session code */
+    code: string;
+    /** Device fingerprint */
+    fingerprint: string;
+    /** Invoice expiry (ms) */
+    expiresAt: number;
+    /** Poll url */
+    poll: string;
+}
 /** Killed args result */
 interface McpRefused {
     /** Refusal reason */
     e: McpError;
     /** Packs to buy */
     packs?: number;
+    /** Lightning top-up offer */
+    payment?: McpTopUp;
 }
 /** Inbound json rpc message */
 interface McpRpcRequest {
@@ -1164,7 +1185,16 @@ interface McpSessionCreate {
     invoice: string;
     /** Expiry (ms) */
     expiresAt: number;
+    /** Raw fingerprint when generated */
+    fingerprint?: string;
 }
+/** Session refusal */
+interface McpSessionRefused {
+    /** Refusal reason */
+    e: McpError;
+}
+/** Opened session result */
+type McpSessionOpen = McpSessionCreate | McpSessionRefused;
 /** Session poll reply */
 interface McpSessionPoll {
     /** Session state */
@@ -1464,6 +1494,10 @@ interface McpRpcDeps {
     ledger: McpLedger;
     /** Counter store */
     stats: McpStatsStore;
+    /** Lightning node */
+    node: McpNode;
+    /** Rate guard */
+    rate: McpRateGuard;
 }
 /** Pack deps */
 interface McpPackDeps {
@@ -1534,4 +1568,4 @@ interface McpStatsDeps {
     /** Lightning node */
     node?: McpNode;
 }
-export { McpCoin, McpChain, McpScheme, McpRoute, McpManifestRoute, McpRegistryTransport, McpHttpMethod, McpFile, McpHeader, McpBodyType, McpError, McpMethod, McpRpcCode, McpDefaultTool, McpLedgerTag, McpRateTag, McpSessionStatus, McpWithdrawError, McpAddressKind, McpCliCommand, McpCliInput, McpConnectOptions, McpTokenFile, McpJson, McpJsonObject, McpToolOutput, McpLightningClient, McpContent, McpServerInfo, McpRpcResult, McpSchema, McpNetwork, McpCatalog, McpServiceConfig, McpInstall, McpServiceManifest, McpManifestTool, McpAsset, McpClientSnippets, McpRegistryRemote, McpRegistryServer, McpManifestInput, McpBuildCompiler, McpBuildCompilation, McpToolContext, McpToolRun, McpToolRunFn, McpToolDefinition, McpToolDeclaration, McpTool, McpResolveInput, McpResolver, McpPaymentRow, McpPricingRow, McpChainRow, McpLightningPack, McpPaymentSettings, McpGuard, McpGuardInput, McpLimitsConfig, McpServerConfig, McpSiteConfig, McpLimits, McpEvmSettings, McpEvmRow, McpSettings, McpSecrets, McpLedgerLine, McpToolUsage, McpClientState, McpPackRes, McpBalanceToolUsage, McpBalanceData, McpPricingTool, McpPricingData, McpToolPriceMeta, McpToolDescriptor, McpRefused, McpRpcRequest, McpRpcError, McpRpcResponse, McpToolCallParams, McpCallInput, McpUserStats, McpStatsToolUsage, McpFundsData, McpStatsData, McpStatsStored, McpStatsToolCounter, McpStatsFile, McpWithdrawInput, McpWithdrawResult, McpWithdrawAudit, McpSession, McpSessionObj, McpSessionReq, McpSessionCreate, McpSessionPoll, McpAccept, McpResource, McpPaymentRequired, McpX402Accept, McpX402Resource, McpX402Manifest, McpRequest, McpData, McpReplyBody, McpEvmSettleRes, McpServerHandle, McpStartInput, McpSite, McpRateWindow, McpRateGuard, McpCreditTotals, McpLedger, McpStatsStore, McpNode, McpEvmSettler, McpRpcDeps, McpPackDeps, McpSessionDeps, McpManifestDeps, McpWithdrawDeps, McpStatsDeps, };
+export { McpCoin, McpChain, McpScheme, McpRoute, McpManifestRoute, McpRegistryTransport, McpHttpMethod, McpFile, McpHeader, McpBodyType, McpError, McpMethod, McpRpcCode, McpDefaultTool, McpLedgerTag, McpRateTag, McpSessionStatus, McpWithdrawError, McpAddressKind, McpCliCommand, McpCliInput, McpConnectOptions, McpTokenFile, McpJson, McpJsonObject, McpToolOutput, McpLightningClient, McpContent, McpServerInfo, McpRpcResult, McpSchema, McpNetwork, McpCatalog, McpServiceConfig, McpInstall, McpServiceManifest, McpManifestTool, McpAsset, McpClientSnippets, McpRegistryRemote, McpRegistryServer, McpManifestInput, McpBuildCompiler, McpBuildCompilation, McpToolContext, McpToolRun, McpToolRunFn, McpToolDefinition, McpToolDeclaration, McpTool, McpResolveInput, McpResolver, McpPaymentRow, McpPricingRow, McpChainRow, McpLightningPack, McpPaymentSettings, McpGuard, McpGuardInput, McpLimitsConfig, McpServerConfig, McpSiteConfig, McpLimits, McpEvmSettings, McpEvmRow, McpSettings, McpSecrets, McpLedgerLine, McpToolUsage, McpClientState, McpPackRes, McpBalanceToolUsage, McpBalanceData, McpPricingTool, McpPricingData, McpToolPriceMeta, McpToolDescriptor, McpRefused, McpRpcRequest, McpRpcError, McpRpcResponse, McpToolCallParams, McpCallInput, McpUserStats, McpStatsToolUsage, McpFundsData, McpStatsData, McpStatsStored, McpStatsToolCounter, McpStatsFile, McpWithdrawInput, McpWithdrawResult, McpWithdrawAudit, McpSession, McpSessionObj, McpSessionReq, McpSessionCreate, McpSessionOpen, McpSessionRefused, McpSessionPoll, McpTopUp, McpAccept, McpResource, McpPaymentRequired, McpX402Accept, McpX402Resource, McpX402Manifest, McpRequest, McpData, McpReplyBody, McpEvmSettleRes, McpServerHandle, McpStartInput, McpSite, McpRateWindow, McpRateGuard, McpCreditTotals, McpLedger, McpStatsStore, McpNode, McpEvmSettler, McpRpcDeps, McpPackDeps, McpSessionDeps, McpManifestDeps, McpWithdrawDeps, McpStatsDeps, };

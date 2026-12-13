@@ -497,13 +497,13 @@ const e = (from, to, kind) => EDGES.push({ from, to, kind });
 const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
-f(`entry`, `entry`, `index.ts`, `src/index.ts`, 199);
+f(`entry`, `entry`, `index.ts`, `src/index.ts`, 201);
 f(`cli`, `entry`, `cli.ts`, `src/cli.ts`, 58);
 f(`connect`, `entry`, `connect.ts`, `src/client/connect.ts`, 396);
 f(`store`, `entry`, `store.ts`, `src/client/store.ts`, 88);
 f(`site`, `entry`, `site.ts`, `src/publish/site.ts`, 133);
-f(`gate`, `gate`, `server.ts`, `src/gateway/server.ts`, 405);
-f(`rpc`, `surface`, `rpc.ts`, `src/gateway/rpc.ts`, 312);
+f(`gate`, `gate`, `server.ts`, `src/gateway/server.ts`, 407);
+f(`rpc`, `surface`, `rpc.ts`, `src/gateway/rpc.ts`, 360);
 f(`catalog`, `surface`, `catalog.ts`, `src/catalog/catalog.ts`, 124);
 f(`resolve`, `surface`, `resolve.ts`, `src/catalog/resolve.ts`, 87);
 f(`schema`, `surface`, `schema.ts`, `src/core/schema.ts`, 95);
@@ -515,23 +515,24 @@ f(`node`, `settle`, `lightning.ts`, `src/payments/lightning.ts`, 35);
 f(`evm`, `settle`, `evm.ts`, `src/payments/evm.ts`, 165);
 f(`x402`, `settle`, `x402.ts`, `src/payments/x402.ts`, 84);
 f(`withdraw`, `settle`, `withdraw.ts`, `src/payments/withdraw.ts`, 171);
+f(`qr`, `settle`, `qr.ts`, `src/payments/qr.ts`, 18);
 f(`ledger`, `state`, `ledger.ts`, `src/state/ledger.ts`, 264);
 f(`stats`, `state`, `stats.ts`, `src/state/stats.ts`, 283);
 f(`auth`, `state`, `auth.ts`, `src/core/auth.ts`, 63);
 f(`rate`, `state`, `rate.ts`, `src/core/rate.ts`, 47);
 f(`secrets`, `state`, `secrets.ts`, `src/core/secrets.ts`, 74);
 f(`config`, `state`, `config.ts`, `src/catalog/config.ts`, 349);
-f(`types`, `types`, `types.ts`, `src/types.ts`, 1774);
+f(`types`, `types`, `types.ts`, `src/types.ts`, 1814);
 f(`build`, `build`, `build.ts`, `src/publish/build.ts`, 46);
-f(`pkg`, `build`, `package.json`, `package.json`, 79);
+f(`pkg`, `build`, `package.json`, `package.json`, 81);
 f(`bundle`, `build`, `webpack.config.ts`, `webpack.config.ts`, 58);
 f(`bin`, `build`, `degreesign-mcp.js`, `bin/degreesign-mcp.js`, 2);
-f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2207);
+f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2233);
 
 n(`host`, `input`, 0, `Request`,
     `pm2 · MCP client · operator shell`,
     `The provider process, its MCP clients and the admin shell.`);
-n(`entry`, `public`, 106, `public exports`,
+n(`entry`, `public`, 107, `public exports`,
     `startMcpServer · createMcp · schema builders`,
     `The gateway, the site builder, the schema helpers and the public types.`);
 n(`cli`, `parse`, 20, `cliParse`,
@@ -600,16 +601,19 @@ n(`gate`, `start`, 63, `startMcpServer`,
 n(`gate`, `call`, 104, `mcpCall`,
     `({ p }) => Promise<void>`,
     `Verify the signed body, dispatch one JSON-RPC message and reply.`);
-n(`gate`, `listen`, 292, `listen`,
+n(`gate`, `listen`, 294, `listen`,
     `(request: APIData<McpData>) => void`,
     `Run the guard, the body cap and the call rate limit before any handler.`);
-n(`rpc`, `dispatch`, 120, `rpcDispatch`,
+n(`rpc`, `topUp`, 124, `topUpOf`,
+    `({ deps, ips }) => Promise<McpTopUp | undefined>`,
+    `Open a top-up session and render its invoice as a scan-ready QR.`);
+n(`rpc`, `dispatch`, 155, `rpcDispatch`,
     `({ input, deps }) => Promise<McpRpcResponse | undefined>`,
     `Answer protocol methods, validate arguments, charge, run and refund.`);
-n(`rpc`, `schema`, 59, `schemaFits`,
+n(`rpc`, `schema`, 63, `schemaFits`,
     `({ schema, value }) => boolean`,
     `Check one argument bag against the tool schema before any debit.`);
-n(`rpc`, `defaults`, 24, `applyDefaults`,
+n(`rpc`, `defaults`, 28, `applyDefaults`,
     `({ schema, value }) => McpJson`,
     `Fill the missing arguments from the schema defaults before validation.`);
 n(`catalog`, `build`, 57, `catalogBuild`,
@@ -660,13 +664,16 @@ n(`pack`, `process`, 161, `packProcess`,
 n(`pack`, `advert`, 88, `packAdvert`,
     `({ deps, req, res, challenge, evmAccepts }) => void`,
     `Write the 402 body, both headers and the plain-text alternative.`);
-n(`session`, `process`, 284, `sessionProcess`,
+n(`session`, `process`, 278, `sessionProcess`,
     `({ deps, req, res, ips }) => void`,
     `Create or poll one device top-up session.`);
-n(`session`, `create`, 96, `sessionCreate`,
-    `({ deps, res, ips, fp }) => void`,
+n(`session`, `open`, 98, `sessionOpen`,
+    `({ deps, ips, fp }) => McpSessionOpen`,
     `Reuse one live invoice per device or issue a new one.`);
-n(`session`, `poll`, 188, `sessionPoll`,
+n(`session`, `create`, 171, `sessionCreate`,
+    `({ deps, res, ips, fp }) => void`,
+    `Write the opened session reply or its refusal.`);
+n(`session`, `poll`, 182, `sessionPoll`,
     `({ deps, res, code, fp }) => void`,
     `Report pending or mint the key once the invoice is paid.`);
 n(`manifest`, `build`, 27, `manifestBuild`,
@@ -702,6 +709,9 @@ n(`x402`, `source`, 14, `ManifestSource`,
 n(`x402`, `read`, 26, `read`,
     `() => Promise<McpX402Manifest | undefined>`,
     `List the lightning accept plus every facilitator-approved chain.`);
+n(`qr`, `pay`, 9, `payQr`,
+    `({ invoice }) => Promise<string>`,
+    `Render a bolt11 invoice as a PNG data URI.`);
 n(`withdraw`, `run`, 37, `withdrawRun`,
     `({ input, deps }) => McpWithdrawResult`,
     `Lock, check the node balance, send and audit one withdrawal attempt.`);
@@ -861,6 +871,9 @@ e(`rpc.dispatch`, `ledger.charge`, `call`);
 e(`rpc.dispatch`, `ledger.refund`, `call`);
 e(`rpc.dispatch`, `ledger.balance`, `call`);
 e(`rpc.dispatch`, `stats.snapshot`, `call`);
+e(`rpc.dispatch`, `rpc.topUp`, `call`);
+e(`rpc.topUp`, `session.open`, `call`);
+e(`rpc.topUp`, `qr.pay`, `call`);
 e(`pack.process`, `pack.advert`, `call`);
 e(`config.resolve`, `config.pay`, `call`);
 e(`config.pay`, `config.rows`, `call`);
@@ -941,6 +954,20 @@ FLOWS.pack = {
             ` One key and one grant line are written before the reply.`),
         step([`stats.snapshot`, `host.input`],
             ` The counters update and the client signs later calls with the key.`),
+    ],
+};
+
+FLOWS.topUp = {
+    title: `one refused call end to end`,
+    steps: [
+        step([`rpc.dispatch`, `rpc.topUp`, `session.open`],
+            ` A paid call without a key or credits opens a device session.`),
+        step([`qr.pay`, `host.input`],
+            ` The invoice is rendered as a QR and paid from a wallet.`),
+        step([`session.poll`, `ledger.grant`],
+            ` Polling the code mints the key once the invoice is paid.`),
+        step([`host.input`, `rpc.dispatch`],
+            ` The client retries the paid call with the new bearer token.`),
     ],
 };
 

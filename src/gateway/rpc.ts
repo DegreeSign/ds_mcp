@@ -7,13 +7,17 @@ import {
     McpJsonObject,
     McpMethod,
     McpRefused,
+    McpRoute,
     McpRpcCode,
     McpRpcDeps,
     McpRpcResponse,
     McpRpcResult,
     McpSchema,
+    McpTopUp,
 } from '../types';
 import { McpToolError } from '../core/errors';
+import { payQr } from '../payments/qr';
+import { sessionOpen } from './session';
 
 const
     /** Json rpc version */
@@ -115,6 +119,37 @@ const
         if (schema.maximum !== undefined && (value as number) > schema.maximum)
             return false;
         return true;
+    },
+    /** Top-up offer for a refused paid call */
+    topUpOf = async ({ deps, ips }: {
+        deps: McpRpcDeps,
+        ips: string,
+    }): Promise<McpTopUp | undefined> => {
+        const
+            settings = deps.settings,
+            lightning = settings.payment?.lightning,
+            opened = sessionOpen({
+                deps: {
+                    settings,
+                    ledger: deps.ledger,
+                    stats: deps.stats,
+                    node: deps.node,
+                    rate: deps.rate,
+                },
+                ips,
+            });
+        if (`e` in opened) return;
+        if (!opened.fingerprint || !lightning) return;
+        return {
+            sats: lightning.sats,
+            credits: lightning.credits,
+            invoice: opened.invoice,
+            qr: await payQr({ invoice: opened.invoice }),
+            code: opened.code,
+            fingerprint: opened.fingerprint,
+            expiresAt: opened.expiresAt,
+            poll: `${settings.publicUrl}${McpRoute.session}`,
+        };
     },
     /** Dispatch one json rpc message */
     rpcDispatch = async ({ input, deps }: {
@@ -220,8 +255,14 @@ const
 
         if (!runner)
             return fail(McpRpcCode.invalidParams, `unknown tool ${name}`);
-        if (paid && !input.clientId)
-            return fail(McpRpcCode.invalidParams, `${name} needs an api key`);
+        if (paid && !input.clientId) {
+            const payment = await topUpOf({ deps, ips: input.ips });
+            return fail(McpRpcCode.invalidParams, `${name} needs an api key`, {
+                e: McpError.unauthorized,
+                packs: 1,
+                ...(payment ? { payment } : {}),
+            });
+        };
         if (!schemaFits({ schema: tool.inputSchema, value: args }))
             return fail(
                 McpRpcCode.invalidParams,
@@ -236,11 +277,18 @@ const
                 credits: tool.credits,
                 tool: name,
             })
-        ) return fail(
-            McpRpcCode.outOfCredits,
-            `no credits`,
-            { e: McpError.noCredits, packs: 1 },
-        );
+        ) {
+            const payment = await topUpOf({ deps, ips: input.ips });
+            return fail(
+                McpRpcCode.outOfCredits,
+                `no credits`,
+                {
+                    e: McpError.noCredits,
+                    packs: 1,
+                    ...(payment ? { payment } : {}),
+                },
+            );
+        };
 
         const
             controller = new AbortController(),

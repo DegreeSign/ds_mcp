@@ -16,6 +16,8 @@ import {
     McpSessionCreate,
     McpSessionDeps,
     McpSessionObj,
+    McpSessionOpen,
+    McpSessionRefused,
     McpSessionPoll,
     McpSessionReq,
     McpSessionStatus,
@@ -93,54 +95,43 @@ const
         return createHash(`sha256`).update(fingerprint.trim()).digest(`hex`);
     },
     /** Open a top-up session */
-    sessionCreate = ({ deps, res, ips, fp }: {
+    sessionOpen = ({ deps, ips, fp }: {
         deps: McpSessionDeps,
-        res: ServerResponse,
         ips: string,
-        fp: string,
-    }) => {
+        fp?: string,
+    }): McpSessionOpen => {
         const
             settings = deps.settings,
             lightning = settings.payment?.lightning,
             node = deps.node.client(),
+            raw = fp || randomBytes(sessionCodeSize).toString(`hex`),
+            hashed = createHash(`sha256`).update(raw.trim()).digest(`hex`),
             sessions = sessionRead({ settings }),
             liveCode = Object.keys(sessions).find(
-                code => sessions[code]?.fp == fp && !sessions[code]?.key,
-            ) || ``;
+                code => sessions[code]?.fp == hashed && !sessions[code]?.key,
+            ) || ``,
+            /** Refused session */
+            reject = (e: McpError): McpSessionRefused => ({ e });
 
         // one live invoice per device
         const live = liveCode ? sessions[liveCode] : undefined;
-        if (live) {
-            sessionReply({
-                res,
-                status: 200,
-                data: {
-                    code: liveCode,
-                    invoice: live.invoice,
-                    expiresAt: live.expiresAt,
-                },
-            });
-            return;
+        if (live) return {
+            code: liveCode,
+            invoice: live.invoice,
+            expiresAt: live.expiresAt,
+            ...(fp ? {} : { fingerprint: raw }),
         };
 
-        if (!node || !lightning) {
-            sessionRefuse({ res, data: { e: McpError.unavailable } });
-            return;
-        };
+        if (!node || !lightning) return reject(McpError.unavailable);
 
         if (!deps.rate.allow({
             key: `${McpRateTag.session}:${ips}`,
             max: settings.limits.sessionPerTenMinutes,
             windowMs: sessionWindowMs,
-        })) {
-            sessionRefuse({ res, data: { e: McpError.rateLimited } });
-            return;
-        };
+        })) return reject(McpError.rateLimited);
 
-        if (Object.keys(sessions).length >= settings.limits.sessionMax) {
-            sessionRefuse({ res, data: { e: McpError.rateLimited } });
-            return;
-        };
+        if (Object.keys(sessions).length >= settings.limits.sessionMax)
+            return reject(McpError.rateLimited);
 
         const
             seconds = settings.limits.sessionMinutes * 60,
@@ -150,10 +141,7 @@ const
                 expirySeconds: seconds,
                 restartOnFail: false,
             });
-        if (!invoice) {
-            sessionRefuse({ res, data: { e: McpError.unavailable } });
-            return;
-        };
+        if (!invoice) return reject(McpError.unavailable);
 
         let code = randomBytes(sessionCodeSize).toString(`hex`);
         while (sessions[code])
@@ -162,27 +150,33 @@ const
         const
             expiresAt = tN() + seconds * 1000,
             session: McpSession = {
-                fp,
+                fp: hashed,
                 invoiceId: invoice.invoiceId,
                 invoice: invoice.invoiceString,
                 expiresAt,
                 credits: lightning.credits,
             };
         sessions[code] = session;
-        if (!sessionWrite({ settings, sessions })) {
-            sessionRefuse({ res, data: { e: McpError.unavailable } });
-            return;
-        };
+        if (!sessionWrite({ settings, sessions }))
+            return reject(McpError.unavailable);
 
-        sessionReply({
-            res,
-            status: 200,
-            data: {
-                code,
-                invoice: session.invoice,
-                expiresAt: session.expiresAt,
-            },
-        });
+        return {
+            code,
+            invoice: session.invoice,
+            expiresAt,
+            ...(fp ? {} : { fingerprint: raw }),
+        };
+    },
+    /** Open a top-up session reply */
+    sessionCreate = ({ deps, res, ips, fp }: {
+        deps: McpSessionDeps,
+        res: ServerResponse,
+        ips: string,
+        fp: string,
+    }) => {
+        const opened = sessionOpen({ deps, ips, fp });
+        if (`e` in opened) sessionRefuse({ res, data: opened });
+        else sessionReply({ res, status: 200, data: opened });
     },
     /** Poll a top-up session */
     sessionPoll = ({ deps, res, code, fp }: {
@@ -297,7 +291,12 @@ const
             };
             const code = `${body?.c || ``}`.trim();
             if (code) sessionPoll({ deps, res, code, fp });
-            else sessionCreate({ deps, res, ips, fp });
+            else sessionCreate({
+                deps,
+                res,
+                ips,
+                fp: `${body?.fingerprint || ``}`.trim(),
+            });
         } catch (e) {
             console.log(`session process failed`, e);
             sessionRefuse({ res, data: { e: McpError.unavailable } });
@@ -305,5 +304,6 @@ const
     };
 
 export {
+    sessionOpen,
     sessionProcess,
 };

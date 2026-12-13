@@ -329,6 +329,8 @@ Payment routes are registered only when at least one tool costs credits. Every a
 3. The client resends the request with `Authorization: L402 <macaroon>:<preimage>` or `PAYMENT-SIGNATURE` (base64 payload).
 4. The gateway verifies, claims the settlement once, mints `{ credits, key, hmac }` and replies with a `PAYMENT-RESPONSE` receipt.
 
+A paid tool call refused for a missing key or an empty balance carries the same offer inside the JSON-RPC error: `McpRefused.payment` holds the sats price, the credits it grants, the BOLT11 invoice, a PNG QR data URI, the session code and fingerprint, and the poll URL. An agent shows the QR, the human pays, and the agent polls the code to receive its key.
+
 An EVM rail's `amount` is in the token's own decimals, so `0.05` USDC on a six-decimal token is `50000` atomic units. Gas belongs to the facilitator, so price the pack above the facilitator fee.
 
 ## Connect an agent
@@ -472,7 +474,7 @@ The package owns no daemon, so pm2 runs your entry file. Run it as root or with 
 | `McpSessionStatus` | enum | Device session states. |
 | `McpRoute` | enum | Served route names. |
 | `McpServerConfig`, `McpServiceConfig`, `McpToolDefinition`, `McpToolRun`, `McpToolContext`, `McpPaymentRow`, `McpLimitsConfig`, `McpGuard` | types | Config surface. |
-| `McpBalanceData`, `McpStatsData`, `McpUserStats`, `McpStatsToolUsage`, `McpFundsData` | types | Admin and account replies. |
+| `McpBalanceData`, `McpStatsData`, `McpUserStats`, `McpStatsToolUsage`, `McpFundsData`, `McpTopUp` | types | Admin, account and top-up replies. |
 | `McpWithdrawInput`, `McpWithdrawResult`, `McpServerHandle` | types | Handle surface. |
 | `McpSchema`, `McpJson`, `McpJsonObject`, `McpToolOutput` | types | Tool inputs and outputs. |
 
