@@ -331,7 +331,9 @@ const
                 ...(paid ? { _meta: tool._meta } : {}),
             });
         } catch (e) {
-            console.log(`tool call failed`, name, e);
+            // expected refusals stay silent
+            if (!(e instanceof McpToolError))
+                console.log(`tool call failed`, name, e);
             if (!paid) deps.stats.recordFree({ tool: name });
             deps.stats.recordFailed({ tool: name });
             if (
