@@ -23,6 +23,17 @@
   resolved "https://registry.yarnpkg.com/@degreesign/cache/-/cache-1.0.2.tgz#1fba33bdedca6f1003876147e1b3763074c045d4"
   integrity sha512-ew0LMGARl3ynWQfefbLzshjOCMspVT+N7mD5xjZiS4zSdgPXmLOTqF0mUXwU42yfIF9yn2pDZT7tDiW51y9JSg==
 
+"@degreesign/mcp@^0.3.0":
+  version "0.3.0"
+  resolved "https://registry.yarnpkg.com/@degreesign/mcp/-/mcp-0.3.0.tgz#792b4e98a1e91c9921ed13f866d57704fec4cedb"
+  integrity sha512-a6LJyuZlUnbQT5qIH2zDHeBfEiCWC1rLZ3Rnovy6eHkyLkf9MLY3p2aE4c24NBkpPNDdWJE1Pt9Nn2V8ZcpMYw==
+  dependencies:
+    "@coinexams/lightning" "^2.0.2"
+    "@degreesign/server" "^1.2.0"
+    "@degreesign/utils" "^1.1.1"
+    "@x402/core" "^2.33.0"
+    qrcode "^1.5.4"
+
 "@degreesign/server@^1.2.0":
   version "1.2.0"
   resolved "https://registry.yarnpkg.com/@degreesign/server/-/server-1.2.0.tgz#b1727383f887947bacf052f625ee7b1d54dc1a39"
