@@ -192,7 +192,7 @@ new McpBuildPlugin({
 | `limits` | `McpLimitsConfig` | Optional overrides for the defaults below. |
 | `allowedOrigins` | `string[]` | Browser origins echoed in CORS replies. |
 | `aliases` | `string[]` | Extra paths that answer the same JSON-RPC surface, such as `/api/mcp`. |
-| `guard` | `McpGuard` | `({ ips, req, endPoint }) => boolean`, run in the request gate. |
+| `guard` | `McpGuard` | `({ ips, req, endPoint }) => boolean`, run in the request gate; `ips` is the resolved IP. |
 
 ### Tool definition
 
@@ -410,7 +410,8 @@ The package owns no daemon, so pm2 runs your entry file. Run it as root or with 
 ## Reverse proxy and firewall
 
 - Bind the listener to a loopback or private interface in front of your proxy. The listener does not take a host option yet, so use the firewall while port `9323` is reachable only from the proxy.
-- Forward `X-Forwarded-For`; the gateway uses it for rate limits and the guard.
+- Forward `X-Forwarded-For`; the gateway resolves the IP from it for rate limits and the guard.
+- Set `trustedProxies` through `setServerConfig` from `@degreesign/server` whenever a CDN or hosting proxy sits in front, so that proxy hop is skipped.
 - Keep the pack and session routes public; they are the paywall.
 - Never expose `storageDir` over HTTP.
 

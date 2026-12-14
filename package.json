@@ -1,6 +1,6 @@
 {
   "name": "@degreesign/mcp",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Self-hosted MCP monetisation gateway with JSON-RPC tools, credits and L402/x402 payments",
   "main": "dist/node/degreesign.node.min.js",
   "module": "dist/node/degreesign.node.min.js",
@@ -63,8 +63,8 @@
   "license": "MIT",
   "dependencies": {
     "@coinexams/lightning": "^2.0.2",
-    "@degreesign/server": "^1.1.1",
-    "@degreesign/utils": "^1.0.5",
+    "@degreesign/server": "^1.2.0",
+    "@degreesign/utils": "^1.1.1",
     "@x402/core": "^2.33.0",
     "qrcode": "^1.5.4"
   },

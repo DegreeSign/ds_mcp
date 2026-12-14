@@ -1,5 +1,9 @@
 ## DegreeSign MCP - Change Log
 
+## 0.3.0
+- `McpGuardInput.ips` holds the resolved IP.
+- `McpToolContext.ips` holds the resolved IP.
+
 ## 0.2.2
 - `McpRoute.pricing` and `McpManifestRoute.pricing` are removed.
 - The price card route is removed.

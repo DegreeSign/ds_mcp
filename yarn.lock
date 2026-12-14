@@ -23,19 +23,19 @@
   resolved "https://registry.yarnpkg.com/@degreesign/cache/-/cache-1.0.2.tgz#1fba33bdedca6f1003876147e1b3763074c045d4"
   integrity sha512-ew0LMGARl3ynWQfefbLzshjOCMspVT+N7mD5xjZiS4zSdgPXmLOTqF0mUXwU42yfIF9yn2pDZT7tDiW51y9JSg==
 
-"@degreesign/server@^1.1.1":
-  version "1.1.1"
-  resolved "https://registry.yarnpkg.com/@degreesign/server/-/server-1.1.1.tgz#0c837e1ee3cf79bc0719c68efc82992739fa104b"
-  integrity sha512-IhB4eGlokOJFo4PuSh5mZ0BEDz4UXkINiDKzPLIgVtldf+GJzXjRIwzEOyTXmw4H++RfL/EUJJxLQbJw271qoA==
+"@degreesign/server@^1.2.0":
+  version "1.2.0"
+  resolved "https://registry.yarnpkg.com/@degreesign/server/-/server-1.2.0.tgz#b1727383f887947bacf052f625ee7b1d54dc1a39"
+  integrity sha512-rD8MCw+ltZ0NwTJYScZxGMb2WGWvL8oFkTh6Oxl7KqSXcdHE5tkZLwSecRlZNKzeooT8TLGoJcLq3rSBYYey1A==
   dependencies:
     "@degreesign/cache" "^1.0.0"
-    "@degreesign/utils" "^1.0.3"
+    "@degreesign/utils" "^1.1.1"
     speakeasy "^2.0.0"
 
-"@degreesign/utils@^1.0.3", "@degreesign/utils@^1.0.5":
-  version "1.0.5"
-  resolved "https://registry.yarnpkg.com/@degreesign/utils/-/utils-1.0.5.tgz#d1b33cf15499329f4792786e4c406577af3df264"
-  integrity sha512-OUr5Hej1ffjGZ0RZYzF9gZcIh6y8Tgszipzqrwikhc9BbT7EGP2F2UkzGXrJcA6WKswSkxwkukOrVxEuA9PEuA==
+"@degreesign/utils@^1.1.1":
+  version "1.1.1"
+  resolved "https://registry.yarnpkg.com/@degreesign/utils/-/utils-1.1.1.tgz#b79919d777a2123a28abb17f2f23392eb498ab69"
+  integrity sha512-3Ag1nRRSxIAmRf4zo/JnL+xwJKafbGnV1ZZDkoJyiOhg3nrC0A3PVOsQqL1jsCdIUi053r7O50G/SSz8X3qC7g==
 
 "@discoveryjs/json-ext@^0.6.1":
   version "0.6.3"

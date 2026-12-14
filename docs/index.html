@@ -472,7 +472,9 @@
                             The package builds on <span class="mono">@degreesign/server</span>
                             for routing, so the listener answers only GET and
                             POST, returns 404 on a method mismatch and 204 on
-                            any other verb. Keys are <span class="mono">mcp_</span>
+                            any other verb. The IP is resolved behind
+                            trusted proxies before the guard and every rate
+                            limit. Keys are <span class="mono">mcp_</span>
                             plus 24 random bytes, client ids use 12. Only the
                             SHA-256 of a key is written to the ledger folder.
                         </p>

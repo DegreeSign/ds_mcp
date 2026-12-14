@@ -393,7 +393,7 @@ declare enum McpHttpMethod {
 interface McpToolContext {
     /** Paying client id */
     clientId?: string;
-    /** Peer ip */
+    /** Resolved IP */
     ips: string;
     /** Cancellation signal */
     signal: AbortSignal;
@@ -486,7 +486,7 @@ interface McpPricingRow {
 type McpGuard = (input: McpGuardInput) => boolean;
 /** Request gate inputs */
 interface McpGuardInput {
-    /** Peer ip */
+    /** Resolved IP */
     ips: string;
     /** Incoming request */
     req: McpRequest;
@@ -932,7 +932,7 @@ interface McpCallInput {
     message: McpRpcRequest;
     /** Paying client id */
     clientId?: string;
-    /** Peer ip */
+    /** Resolved IP */
     ips: string;
 }
 /** User stats row */
@@ -1264,7 +1264,7 @@ interface McpRequest extends IncomingMessage {
 }
 /** Route context */
 interface McpData {
-    /** Peer ip */
+    /** Resolved IP */
     ips: string;
     /** Incoming request */
     req: McpRequest;

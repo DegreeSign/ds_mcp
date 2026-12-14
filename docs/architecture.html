@@ -603,7 +603,7 @@ n(`gate`, `call`, 104, `mcpCall`,
     `Verify the signed body, dispatch one JSON-RPC message and reply.`);
 n(`gate`, `listen`, 276, `listen`,
     `(request: APIData<McpData>) => void`,
-    `Run the guard, the body cap and the call rate limit before any handler.`);
+    `Resolve the IP, then run the guard, the body cap and the call rate limit.`);
 n(`rpc`, `topUp`, 124, `topUpOf`,
     `({ deps, ips }) => Promise<McpTopUp | undefined>`,
     `Open a top-up session and render its invoice as a scan-ready QR.`);
@@ -930,7 +930,8 @@ FLOWS.main = {
         step([`config.resolve`, `catalog.build`, `manifest.build`],
             ` The config resolves into settings, then the catalog and the manifest.`),
         step([`gate.listen`, `rate.allow`, `gate.call`],
-            ` The gate applies the guard, the body cap and the call window.`),
+            ` The gate resolves the IP, then applies the guard, the`
+            + ` body cap and the call window.`),
         step([`gate.call`, `auth.verify`, `rpc.dispatch`],
             ` The signed body is verified, then the message is dispatched.`),
         step([`rpc.defaults`, `rpc.schema`, `ledger.charge`],
