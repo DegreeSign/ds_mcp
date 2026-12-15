@@ -4,13 +4,23 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { bech32 } from 'bech32';
+import {
+    AbiCoder,
+    Interface,
+    Transaction,
+    Wallet,
+} from 'ethers';
+import { encodePaymentSignatureHeader } from '@x402/core/http';
 import { tN } from '@degreesign/utils';
 import {
     McpChain,
     McpCoin,
+    McpEvmAuthorization,
+    McpFacilitatorConfig,
     McpInstall,
     McpJsonObject,
     McpLightningClient,
+    McpNetwork,
     McpNode,
     McpResolver,
     McpServerConfig,
@@ -18,9 +28,11 @@ import {
     McpTool,
     McpToolDefinition,
 } from '../src/types';
+import type { PaymentPayload, PaymentRequirements } from '@x402/core/types';
 import type {
     FixtureClient,
-    FixtureFacilitator,
+    FixtureRpc,
+    FixtureRpcRequest,
     FixtureOrigin,
     FixtureResRecord,
 } from './types';
@@ -321,6 +333,27 @@ const
             setTimeout(() => resolve({ late: true }), 200);
         }),
     }],
+    /** Test relayer key */
+    fixtureRelayerKey = `0x${`22`.repeat(32)}`,
+    /** Test payer wallet */
+    fixturePayer = new Wallet(`0x${`11`.repeat(32)}`),
+    /** Eip-712 authorization types */
+    fixtureAuthorizationTypes = {
+        TransferWithAuthorization: [
+            { name: `from`, type: `address` },
+            { name: `to`, type: `address` },
+            { name: `value`, type: `uint256` },
+            { name: `validAfter`, type: `uint256` },
+            { name: `validBefore`, type: `uint256` },
+            { name: `nonce`, type: `bytes32` },
+        ],
+    },
+    /** Usdc eip-3009 interface */
+    fixtureUsdcInterface = new Interface([
+        `function authorizationState(address authorizer, bytes32 nonce) view returns (bool)`,
+        `function balanceOf(address account) view returns (uint256)`,
+        `function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)`,
+    ]),
     /** Config fixture */
     fixtureConfig = ({ storageDir, port, tools, payment, origin, resolve, install, facilitator }: {
         storageDir: string,
@@ -330,7 +363,7 @@ const
         origin?: string,
         resolve?: McpResolver,
         install?: McpInstall,
-        facilitator?: string,
+        facilitator?: McpFacilitatorConfig,
     }): McpServerConfig => ({
         port: port || 0,
         publicUrl: `https://mcp.example.com`,
@@ -355,9 +388,9 @@ const
         allowedOrigins: [`https://example.com`],
     }),
     /** Settings fixture */
-    fixtureSettings = ({ storageDir, evm }: {
+    fixtureSettings = ({ storageDir, rpcUrl }: {
         storageDir: string,
-        evm?: string,
+        rpcUrl?: string,
     }): McpSettings => ({
         port: 0,
         publicUrl: `https://mcp.example.com`,
@@ -373,7 +406,7 @@ const
                 sats: 21,
                 credits: 20,
             },
-            evm: evm
+            evm: rpcUrl
                 ? {
                     rows: [{
                         coin: McpCoin.usdc,
@@ -385,10 +418,13 @@ const
                         decimals: 6,
                         amount: 0.05,
                         credits: 20,
-                        payTo: `0x1111111111111111111111111111111111111111`,
+                        payTo: [`0x1111111111111111111111111111111111111111`],
                     }],
-                    facilitator: evm,
-                    facilitatorTimeoutMs: 2000,
+                    facilitator: {
+                        rpc: { [`eip155:8453`]: [rpcUrl] },
+                        relayerKey: fixtureRelayerKey,
+                        timeoutMs: 2000,
+                    },
                 }
                 : undefined,
         },
@@ -404,108 +440,166 @@ const
             withdrawMaxTimeSeconds: 60,
         },
     }),
-    /** Mock facilitator */
-    fixtureFacilitator = async ({ network, payTo, amount }: {
+    /** Facilitator config fixture */
+    fixtureFacilitatorConfig = ({ rpcUrl, network = `eip155:8453` }: {
+        rpcUrl: string,
+        network?: McpNetwork,
+    }): McpFacilitatorConfig => ({
+        rpc: { [network]: [rpcUrl] },
+        relayerKey: fixtureRelayerKey,
+    }),
+    /** Mock rpc */
+    fixtureRpc = async ({ network }: {
         network: string,
-        payTo: string,
-        amount: string,
-    }): Promise<FixtureFacilitator> => {
+    }): Promise<FixtureRpc> => {
         const
-            seen = new Set<string>(),
+            chainId = Number(network.split(`:`)[1]),
+            coder = AbiCoder.defaultAbiCoder(),
+            receipts = new Map<string, object>(),
             state = {
-                verify: 0,
+                authorizationReads: 0,
+                balanceReads: 0,
                 settle: 0,
-                expired: false,
+                used: false,
+                balance: BigInt(`1000000000000`),
+                transactions: [] as string[],
+            },
+            handle = (request: FixtureRpcRequest): object => {
+                const
+                    id = request.id ?? null,
+                    method = request.method || ``,
+                    params = request.params || [],
+                    ok = (result: string | object | null) => ({
+                        jsonrpc: `2.0`,
+                        id,
+                        result,
+                    }),
+                    fail = (message: string) => ({
+                        jsonrpc: `2.0`,
+                        id,
+                        error: { code: -32601, message },
+                    });
+                switch (method) {
+                    case `eth_chainId`:
+                        return ok(`0x${chainId.toString(16)}`);
+                    case `eth_blockNumber`:
+                        return ok(`0x1`);
+                    case `eth_gasPrice`:
+                    case `eth_maxPriorityFeePerGas`:
+                        return ok(`0x3b9aca00`);
+                    case `eth_getTransactionCount`:
+                        return ok(`0x0`);
+                    case `eth_estimateGas`:
+                        return ok(`0x5208`);
+                    case `eth_getBlockByNumber`:
+                        return ok({
+                            hash: `0x${`33`.repeat(32)}`,
+                            parentHash: `0x${`44`.repeat(32)}`,
+                            number: `0x1`,
+                            timestamp: `0x65000000`,
+                            nonce: `0x0000000000000000`,
+                            difficulty: `0x0`,
+                            gasLimit: `0x1c9c380`,
+                            gasUsed: `0x0`,
+                            miner: `0x${`00`.repeat(20)}`,
+                            extraData: `0x`,
+                            transactions: [],
+                            baseFeePerGas: `0x3b9aca00`,
+                            logsBloom: `0x${`00`.repeat(256)}`,
+                            sha3Uncles: `0x${`55`.repeat(32)}`,
+                            stateRoot: `0x${`66`.repeat(32)}`,
+                            transactionsRoot: `0x${`77`.repeat(32)}`,
+                            receiptsRoot: `0x${`88`.repeat(32)}`,
+                            size: `0x1`,
+                            uncles: [],
+                            totalDifficulty: `0x0`,
+                            mixHash: `0x${`99`.repeat(32)}`,
+                            withdrawalsRoot: `0x${`aa`.repeat(32)}`,
+                            blobGasUsed: `0x0`,
+                            excessBlobGas: `0x0`,
+                            withdrawals: [],
+                        });
+                    case `eth_call`: {
+                        const tx = params[0] as {
+                            data?: string,
+                        } | undefined;
+                        const data = `${tx?.data || ``}`;
+                        const
+                            authSelector = fixtureUsdcInterface
+                                .getFunction(`authorizationState`)?.selector,
+                            balanceSelector = fixtureUsdcInterface
+                                .getFunction(`balanceOf`)?.selector;
+                        if (authSelector && data.startsWith(authSelector)) {
+                            state.authorizationReads++;
+                            return ok(coder.encode([`bool`], [state.used]));
+                        };
+                        if (balanceSelector && data.startsWith(balanceSelector)) {
+                            state.balanceReads++;
+                            return ok(coder.encode([`uint256`], [state.balance]));
+                        };
+                        return fail(`unsupported call`);
+                    }
+                    case `eth_sendRawTransaction`: {
+                        const raw = `${params[0] || ``}`;
+                        let tx: Transaction;
+                        try {
+                            tx = Transaction.from(raw);
+                        } catch {
+                            return fail(`invalid transaction`);
+                        };
+                        const parsed = tx.data
+                            ? fixtureUsdcInterface.parseTransaction({
+                                data: tx.data,
+                            })
+                            : null;
+                        if (parsed?.name != `transferWithAuthorization`)
+                            return fail(`unsupported transaction`);
+                        state.settle++;
+                        const hash = tx.hash;
+                        if (!hash) return fail(`missing transaction hash`);
+                        state.transactions.push(hash);
+                        receipts.set(hash, {
+                            transactionHash: hash,
+                            blockHash: `0x${`22`.repeat(32)}`,
+                            blockNumber: `0x1`,
+                            transactionIndex: `0x0`,
+                            from: tx.from || `0x${`00`.repeat(20)}`,
+                            to: tx.to,
+                            cumulativeGasUsed: `0x5208`,
+                            gasUsed: `0x5208`,
+                            contractAddress: null,
+                            logs: [],
+                            logsBloom: `0x${`00`.repeat(256)}`,
+                            status: `0x1`,
+                            effectiveGasPrice: `0x3b9aca00`,
+                            type: `0x2`,
+                        });
+                        return ok(hash);
+                    }
+                    case `eth_getTransactionReceipt`: {
+                        const hash = `${params[0] || ``}`;
+                        return ok(receipts.get(hash) || null);
+                    }
+                    default:
+                        return fail(`unsupported method ${method}`);
+                };
             },
             server = createServer((
                 req: IncomingMessage,
                 res: ServerResponse,
             ) => {
-                const reply = (body: object) => {
-                    res.writeHead(200, { 'content-type': `application/json` });
-                    res.end(JSON.stringify(body));
-                };
-                if (req.url == `/supported`) {
-                    reply({
-                        kinds: [{
-                            x402Version: 2,
-                            scheme: `exact`,
-                            network,
-                        }],
-                        extensions: [],
-                        signers: {},
-                    });
-                    return;
-                };
-
                 let text = ``;
                 req.on(`data`, (chunk: Buffer) => {
                     text += chunk.toString();
                 });
                 req.on(`end`, () => {
                     const
-                        body = fixtureJson<{
-                            paymentPayload?: {
-                                payload?: {
-                                    authorization?: {
-                                        nonce?: string,
-                                        to?: string,
-                                        value?: string,
-                                    },
-                                },
-                            },
-                        }>(text),
-                        authorization = body?.paymentPayload?.payload
-                            ?.authorization,
-                        reason = state.expired
-                            ? `authorization_expired`
-                            : authorization?.to != payTo
-                                ? `pay_to_mismatch`
-                                : authorization?.value != amount
-                                    ? `amount_mismatch`
-                                    : ``;
-
-                    if (req.url == `/verify`) {
-                        state.verify++;
-                        reply(reason
-                            ? { isValid: false, invalidReason: reason }
-                            : { isValid: true, payer: `0xpayer` });
-                        return;
-                    };
-
-                    if (req.url != `/settle`) {
-                        res.writeHead(404);
-                        res.end();
-                        return;
-                    };
-
-                    const nonce = `${authorization?.nonce || ``}`;
-                    if (reason) {
-                        reply({
-                            success: false,
-                            errorReason: reason,
-                            transaction: ``,
-                            network,
-                        });
-                        return;
-                    };
-                    if (seen.has(nonce)) {
-                        reply({
-                            success: false,
-                            errorReason: `duplicate_nonce`,
-                            transaction: ``,
-                            network,
-                        });
-                        return;
-                    };
-                    seen.add(nonce);
-                    state.settle++;
-                    reply({
-                        success: true,
-                        transaction: `0xtx${state.settle}`,
-                        network,
-                        payer: `0xpayer`,
-                    });
+                        body = fixtureJson<FixtureRpcRequest | FixtureRpcRequest[]>(text),
+                        reply = Array.isArray(body)
+                            ? body.map(entry => handle(entry))
+                            : handle(body || {});
+                    res.writeHead(200, { 'content-type': `application/json` });
+                    res.end(JSON.stringify(reply));
                 });
             }),
             url = await new Promise<string>((resolve) => {
@@ -526,6 +620,39 @@ const
                 server.close(() => resolve());
             }),
         };
+    },
+    /** Signed payment header */
+    fixturePaymentHeader = async ({ payer, accepted, authorization }: {
+        payer: Wallet,
+        accepted: PaymentRequirements,
+        authorization: Omit<McpEvmAuthorization, `signature`>,
+    }): Promise<string> => {
+        const
+            chainId = Number(accepted.network.split(`:`)[1]),
+            name = `${accepted.extra?.name || `USD Coin`}`,
+            version = `${accepted.extra?.version || `2`}`,
+            signature = await payer.signTypedData(
+                {
+                    name,
+                    version,
+                    chainId,
+                    verifyingContract: accepted.asset,
+                },
+                fixtureAuthorizationTypes,
+                {
+                    from: authorization.from,
+                    to: authorization.to,
+                    value: BigInt(authorization.value),
+                    validAfter: authorization.validAfter,
+                    validBefore: authorization.validBefore,
+                    nonce: authorization.nonce,
+                },
+            );
+        return encodePaymentSignatureHeader({
+            x402Version: 2,
+            accepted,
+            payload: { signature, authorization },
+        } as PaymentPayload);
     },
     /** Mock data origin */
     fixtureOrigin = async (): Promise<FixtureOrigin> => {
@@ -599,6 +726,10 @@ export {
     fixtureSettings,
     fixtureTools,
     fixtureToolBody,
-    fixtureFacilitator,
+    fixtureFacilitatorConfig,
+    fixtureRelayerKey,
+    fixturePayer,
+    fixtureRpc,
+    fixturePaymentHeader,
     fixtureOrigin,
 };

@@ -4,15 +4,14 @@ declare class EvmSettler implements McpEvmSettler {
     private readonly settings;
     private readonly store;
     private readonly facilitator;
-    private networks;
-    private retryAt;
+    private readonly cursors;
     constructor({ settings, store }: {
         settings: McpSettings;
         store: LN402Store;
     });
     /** Accept for one resolved row */
     private acceptOf;
-    /** Networks listed by the facilitator */
+    /** Supported networks */
     private live;
     /** Live accepts for a pack */
     accepts(): Promise<McpAccept[]>;

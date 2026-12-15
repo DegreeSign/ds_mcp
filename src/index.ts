@@ -19,6 +19,11 @@ import {
 } from './core/schema';
 import { createMcp } from './publish/site';
 import {
+    degreesignDomain,
+    mcpRelayerUrl,
+    mcpSettlementContracts,
+} from './catalog/config';
+import {
     McpAddressKind,
     McpChain,
     McpCoin,
@@ -44,6 +49,9 @@ import type {
     McpClientSnippets,
     McpConnectOptions,
     McpEvmRow,
+    McpFacilitatorConfig,
+    McpFacilitatorSettings,
+    McpRelayerConfig,
     McpFundsData,
     McpGuard,
     McpGuardInput,
@@ -114,6 +122,9 @@ export {
     McpAddressKind,
     McpMethod,
     startMcpServer,
+    degreesignDomain,
+    mcpRelayerUrl,
+    mcpSettlementContracts,
     defaultToolDescriptors,
     McpServerConfig,
     McpServerHandle,
@@ -145,6 +156,9 @@ export {
     McpChainRow,
     McpLightningPack,
     McpEvmRow,
+    McpFacilitatorConfig,
+    McpFacilitatorSettings,
+    McpRelayerConfig,
     McpLimitsConfig,
     McpGuard,
     McpGuardInput,

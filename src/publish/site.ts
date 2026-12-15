@@ -52,8 +52,6 @@ const
                     ]
                     : undefined,
                 facilitator: settings.payment?.evm?.facilitator,
-                facilitatorTimeoutMs:
-                    settings.payment?.evm?.facilitatorTimeoutMs,
                 guard: config.guard,
             },
             assets = (): McpAsset[] => [

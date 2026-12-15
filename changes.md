@@ -1,5 +1,16 @@
 ## DegreeSign MCP - Change Log
 
+## 0.3.2
+- `McpFacilitatorConfig` configures local EVM settlement.
+- `facilitator` takes RPC and relayer settings.
+- `facilitatorTimeoutMs` is removed.
+- `McpRelayerConfig` configures managed settlement.
+- Managed accepts use settlement contracts.
+
+## 0.3.1
+- `McpPaymentRow.payTo` accepts an address array.
+- `McpEvmRow.payTo` is now an address array.
+
 ## 0.3.0
 - `McpGuardInput.ips` holds the resolved IP.
 - `McpToolContext.ips` holds the resolved IP.

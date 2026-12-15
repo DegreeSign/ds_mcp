@@ -1,6 +1,6 @@
 {
   "name": "@degreesign/mcp",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Self-hosted MCP monetisation gateway with JSON-RPC tools, credits and L402/x402 payments",
   "main": "dist/node/degreesign.node.min.js",
   "module": "dist/node/degreesign.node.min.js",
@@ -67,6 +67,7 @@
     "@degreesign/server": "^1.2.0",
     "@degreesign/utils": "^1.1.1",
     "@x402/core": "^2.33.0",
+    "ethers": "^6.13.4",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {

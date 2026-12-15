@@ -34,7 +34,7 @@ This package turns one TypeScript file into a gateway that does exactly that and
 
 - **Credits, not subscriptions.** Every paid call debits a credit ledger before the handler runs and refunds it if the handler throws, times out or returns something that cannot be serialised.
 - **Two payment dialects.** A pack is sold through an L402/x402 challenge in sats over Lightning, or in USDC on Ethereum, Base, Polygon and Arbitrum.
-- **No wallet key, no RPC client.** Stablecoins settle to a receiving address through a facilitator. The package never holds a private key.
+- **Own facilitator.** Stablecoins settle directly through your RPC and relayer wallet; no hosted facilitator is called.
 - **One folder of state.** Secrets, the credit ledger, counters, sessions and the withdrawal audit log live in one directory that you back up.
 - **No admin surface.** Stats and withdrawals are on the returned handle, never on a public route.
 - **Free defaults.** Every surface answers `get_pricing` and `get_balance` without a key, so an agent can price the API and read its own balance before buying.
@@ -101,6 +101,13 @@ const gateway = startMcpServer({
       payTo: '0x1111111111111111111111111111111111111111',
     },
   ],
+  facilitator: {
+    rpc: {
+      'eip155:8453': 'https://base-rpc.example',
+      'eip155:137': ['https://polygon-rpc.example'],
+    },
+    relayerKey: process.env.MCP_RELAYER_KEY,
+  },
 })
 
 // Admin only, never a public route.
@@ -186,9 +193,8 @@ new McpBuildPlugin({
 | `storageDir` | `string` | State folder. Created if missing. |
 | `service` | `McpServiceConfig` | `name` is required; `title`, `description`, `docs` and `version` are optional. |
 | `tools` | `McpToolDefinition[]` | At least one tool. Names match `/^[a-z][a-z0-9_]{1,47}$/`, are unique, and cannot be `get_pricing` or `get_balance`. |
-| `payment` | `McpPaymentRow[]` | Required when any tool costs credits. Each rail sets `coin`, `chain`, `amount` and the `credits` a settled pack grants; an EVM rail also needs its own `payTo`. |
-| `facilitator` | `string` | Optional x402 facilitator URL for EVM rails. Defaults to `https://x402.org/facilitator`. |
-| `facilitatorTimeoutMs` | `number` | Optional facilitator timeout in ms. |
+| `payment` | `McpPaymentRow[]` | Required when any tool costs credits. Each rail sets `coin`, `chain`, `amount` and the `credits` a settled pack grants; an EVM rail also needs its own `payTo`, either one `0x` address or a non-empty array of them. |
+| `facilitator` | `McpFacilitatorConfig` | Optional EVM facilitator override. When omitted, EVM rails use the built-in DegreeSign managed relayer at `mcpRelayerUrl` with the settlement contracts in `mcpSettlementContracts`. Pass `rpc` + `relayerKey` for self-hosted settlement, or `rpc` + `relayer` to combine local validation with a managed relayer. `timeoutMs` defaults to 15000. |
 | `limits` | `McpLimitsConfig` | Optional overrides for the defaults below. |
 | `allowedOrigins` | `string[]` | Browser origins echoed in CORS replies. |
 | `aliases` | `string[]` | Extra paths that answer the same JSON-RPC surface, such as `/api/mcp`. |
@@ -255,7 +261,7 @@ payment: [
 ],
 ```
 
-`amount` is sats for the Lightning rail and token units for an EVM rail. `payTo` is required on EVM rails and every rail carries its own address. A Lightning-only, an EVM-only or a mixed array all validate; without a Lightning rail the device top-up route replies `unavailable`.
+`amount` is sats for the Lightning rail and token units for an EVM rail. `payTo` is required on EVM rails and every rail carries its own address; it accepts one `0x` address or a non-empty array of addresses. An array rotates the advertised address on each new 402 challenge and settlement accepts any configured address. A Lightning-only, an EVM-only or a mixed array all validate; without a Lightning rail the device top-up route replies `unavailable`.
 
 The free `get_pricing` tool publishes this list, and the service manifest embeds it:
 
@@ -280,10 +286,40 @@ The free `get_pricing` tool publishes this list, and the service manifest embeds
 
 Each EVM rail resolves to a bundled mainnet row. `McpCoin` and `McpChain` are exported, so a provider never writes a chain id or symbol as a raw literal.
 
-- `payTo` sits on the rail itself and is a `0x` receiving address. The package accepts no private key and no RPC URL anywhere.
+- `payTo` sits on the rail itself and is a `0x` receiving address or a non-empty array of them. An array rotates the advertised address on each new 402 challenge and settlement accepts any configured address.
 - Supported pairs: `McpCoin.usdc` on `McpChain.ethereum`, `base`, `polygon` or `arbitrum`. Any other coin or chain fails config validation, as does a duplicate `coin:chain`.
-- `facilitator` defaults to `https://x402.org/facilitator`, which currently lists no mainnet chain, so point it at a facilitator that settles the chains you accept.
+- `facilitator.rpc` maps each configured network to an RPC URL or an ordered fallback array. The same RPC list validates authorisations and, in self-hosted mode, submits settlement, matching provider fallback behaviour. `facilitator.relayerKey` is the private key that pays gas for settlement and can stay in an environment variable.
 - A rail with a missing or non-positive `amount` or `credits` fails config validation.
+
+### Managed settlement relayer
+
+A provider can delegate gas and settlement to the built-in DegreeSign managed relayer instead of holding `relayerKey`. Omit `facilitator` entirely to use the default `mcpRelayerUrl` and `mcpSettlementContracts`:
+
+```ts
+payment: [
+  {
+    coin: McpCoin.usdc,
+    chain: McpChain.base,
+    amount: 0.05,
+    credits: 20,
+    payTo: '0x1111111111111111111111111111111111111111',
+  },
+]
+```
+
+To override the relayer URL or contracts:
+
+```ts
+facilitator: {
+  relayer: {
+    url: 'https://srv.degreesign.com/mcp/settle',
+    apiKey: process.env.DEGREESIGN_RELAYER_KEY,
+    contract: { 'eip155:8453': '0x...' },
+  },
+}
+```
+
+In managed mode the 402 accept points `payTo` at the settlement contract and carries the merchant `payout` address in `extra`. The managed relayer calls `settle` on the contract, which pulls the signed USDC amount and splits a 0.1% fee to the DegreeSign wallet and the remainder to `payout` in one transaction. The provider never stores a gas key, and local `rpc` stays optional because validation runs on the DegreeSign relayer side.
 
 Bundled rows, all USDC with an EIP-3009 domain and 6 decimals:
 
@@ -331,7 +367,7 @@ Payment routes are registered only when at least one tool costs credits. Every a
 
 A paid tool call refused for a missing key or an empty balance carries the same offer inside the JSON-RPC error: `McpRefused.payment` holds the sats price, the credits it grants, the BOLT11 invoice, a PNG QR data URI, the session code and fingerprint, and the poll URL. An agent shows the QR, the human pays, and the agent polls the code to receive its key.
 
-An EVM rail's `amount` is in the token's own decimals, so `0.05` USDC on a six-decimal token is `50000` atomic units. Gas belongs to the facilitator, so price the pack above the facilitator fee.
+An EVM rail's `amount` is in the token's own decimals, so `0.05` USDC on a six-decimal token is `50000` atomic units. Gas belongs to the relayer wallet, so price the pack above the relayer fee.
 
 ## Connect an agent
 
@@ -447,7 +483,7 @@ The package owns no daemon, so pm2 runs your entry file. Run it as root or with 
 | Lightning retry | 60 seconds |
 | Withdraw timeout | 60 seconds |
 | EVM challenge lifetime | 120 seconds |
-| EVM facilitator timeout | 10 seconds |
+| EVM facilitator timeout | 15 seconds |
 
 ## Security notes
 
@@ -455,7 +491,7 @@ The package owns no daemon, so pm2 runs your entry file. Run it as root or with 
 - Signatures are compared with `timingSafeEqual`.
 - Every public write is validated the same way on the client and the server, then rejects with `ff` (504, no body) when the payload is malformed. The `guard` hook can add an IP blacklist.
 - One signed authorisation settles once: Lightning replays are keyed by invoice hash and EVM replays by `{network}:{nonce}`, both in `storageDir/replay.json`.
-- No private key, no RPC endpoint and no admin route are ever accepted or exposed.
+- The relayer key and RPC endpoints stay in config and are never included in manifests, replies or routes.
 
 ## API reference
 
@@ -493,7 +529,7 @@ src/index.ts        public entry
 src/cli.ts          agent connector binary
 src/types.ts        every type and enum
 src/core/           schema, errors, auth, secrets, rate limit
-src/payments/       lightning, evm, pack, x402, withdraw
+src/payments/       lightning, evm, facilitator, pack, x402, withdraw
 src/state/          credit ledger and usage counters
 src/catalog/        config, tool catalog, resolver
 src/publish/        manifest, site, webpack plugin
@@ -513,7 +549,7 @@ The package is MIT. Credits are your own price, paid by your clients in sats or 
 Node only, 18 or newer. It is a server process, not a browser library.
 
 **Which dependencies does it add?**
-`@degreesign/server`, `@degreesign/utils`, `@coinexams/lightning` and `@x402/core`.
+`@degreesign/server`, `@degreesign/utils`, `@coinexams/lightning`, `@x402/core` and `ethers`.
 
 **Is it TypeScript-first?**
 Yes. Every config, reply and helper type ships in `dist/index.d.ts`.

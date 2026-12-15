@@ -1,4 +1,6 @@
 import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { ln402Macaroon, ln402Replay } from '@coinexams/lightning';
 import {
@@ -31,6 +33,7 @@ import {
     McpJsonObject,
     McpManifestRoute,
     McpPackDeps,
+    McpRelayerSettleRequest,
     McpRpcRequest,
     McpServerConfig,
     McpServiceManifest,
@@ -45,13 +48,17 @@ import {
     fixtureClient,
     fixtureConfig,
     fixtureDir,
-    fixtureFacilitator,
+    fixtureFacilitatorConfig,
     fixtureInit,
     fixtureJson,
     fixtureNode,
     fixtureNodeOff,
     fixtureOrigin,
+    fixturePayer,
+    fixturePaymentHeader,
+    fixtureRelayerKey,
     fixtureRes,
+    fixtureRpc,
     fixtureSettings,
     fixtureToolBody,
     fixtureTools,
@@ -228,8 +235,21 @@ const configSuite = () => {
         run: () => configResolve({ config: unpaid }),
     });
 
-    const paymentOf = (payment: McpServerConfig[`payment`]) =>
-        configResolve({ config: fixtureConfig({ storageDir, payment }) });
+    const
+        paymentOf = (payment: McpServerConfig[`payment`]) =>
+            configResolve({
+                config: fixtureConfig({
+                    storageDir,
+                    payment,
+                    facilitator: {
+                        rpc: {
+                            [`eip155:8453`]: `http://127.0.0.1:8545`,
+                            [`eip155:137`]: `http://127.0.0.1:8545`,
+                        },
+                        relayerKey: fixtureRelayerKey,
+                    },
+                }),
+            });
 
     checkThrows({
         label: `config rejects duplicate rail`,
@@ -295,6 +315,29 @@ const configSuite = () => {
             payTo: `nope`,
         }]),
     });
+    checkThrows({
+        label: `config rejects empty payTo array`,
+        run: () => paymentOf([{
+            coin: McpCoin.usdc,
+            chain: McpChain.base,
+            amount: 0.05,
+            credits: 20,
+            payTo: [],
+        }]),
+    });
+    checkThrows({
+        label: `config rejects bad payTo array`,
+        run: () => paymentOf([{
+            coin: McpCoin.usdc,
+            chain: McpChain.base,
+            amount: 0.05,
+            credits: 20,
+            payTo: [
+                `0x1111111111111111111111111111111111111111`,
+                `nope`,
+            ],
+        }]),
+    });
 
     const evm = paymentOf([
         {
@@ -325,8 +368,59 @@ const configSuite = () => {
             && evm.payment?.evm?.rows.length === 2
             && evm.payment?.evm?.rows[1]?.network === `eip155:137`
             && evm.payment?.evm?.rows[1]?.credits === 18
-            && evm.payment?.evm?.facilitator === `https://x402.org/facilitator`,
+            && evm.payment?.evm?.facilitator.rpc?.[`eip155:8453`]?.[0]
+                === `http://127.0.0.1:8545`,
         detail: JSON.stringify(evm.payment),
+    });
+    checkThrows({
+        label: `config requires facilitator rpc`,
+        run: () => configResolve({
+            config: fixtureConfig({
+                storageDir,
+                payment: [{
+                    coin: McpCoin.usdc,
+                    chain: McpChain.base,
+                    amount: 0.05,
+                    credits: 20,
+                    payTo: `0x1111111111111111111111111111111111111111`,
+                }],
+            }),
+        }),
+    });
+    checkThrows({
+        label: `config rejects missing network rpc`,
+        run: () => configResolve({
+            config: fixtureConfig({
+                storageDir,
+                facilitator: { rpc: {} },
+                payment: [{
+                    coin: McpCoin.usdc,
+                    chain: McpChain.base,
+                    amount: 0.05,
+                    credits: 20,
+                    payTo: `0x1111111111111111111111111111111111111111`,
+                }],
+            }),
+        }),
+    });
+    checkThrows({
+        label: `config rejects bad relayer key`,
+        run: () => configResolve({
+            config: fixtureConfig({
+                storageDir,
+                facilitator: {
+                    rpc: { [`eip155:8453`]: `http://127.0.0.1:8545` },
+                    relayerKey: `bad`,
+                },
+                payment: [{
+                    coin: McpCoin.usdc,
+                    chain: McpChain.base,
+                    amount: 0.05,
+                    credits: 20,
+                    payTo: `0x1111111111111111111111111111111111111111`,
+                }],
+            }),
+        }),
     });
 
     const evmOnly = paymentOf([{
@@ -340,6 +434,30 @@ const configSuite = () => {
         label: `config resolves evm only`,
         ok: !evmOnly.payment?.lightning
             && evmOnly.payment?.evm?.rows.length === 1,
+        detail: JSON.stringify(evmOnly.payment),
+    });
+
+    const
+        firstAddress = `0x1111111111111111111111111111111111111111`,
+        secondAddress = `0x2222222222222222222222222222222222222222`,
+        rotated = paymentOf([{
+            coin: McpCoin.usdc,
+            chain: McpChain.base,
+            amount: 0.05,
+            credits: 20,
+            payTo: [firstAddress, secondAddress],
+        }]);
+    check({
+        label: `config resolves payTo array`,
+        ok: rotated.payment?.evm?.rows[0]?.payTo.length === 2
+            && rotated.payment?.evm?.rows[0]?.payTo[0] === firstAddress
+            && rotated.payment?.evm?.rows[0]?.payTo[1] === secondAddress,
+        detail: JSON.stringify(rotated.payment),
+    });
+    check({
+        label: `config wraps single payTo`,
+        ok: evmOnly.payment?.evm?.rows[0]?.payTo.length === 1
+            && evmOnly.payment?.evm?.rows[0]?.payTo[0] === firstAddress,
         detail: JSON.stringify(evmOnly.payment),
     });
 };
@@ -1509,6 +1627,9 @@ const sessionSuite = () => {
         evmOnly = configResolve({
             config: fixtureConfig({
                 storageDir,
+                facilitator: fixtureFacilitatorConfig({
+                    rpcUrl: `http://127.0.0.1:8545`,
+                }),
                 payment: [{
                     coin: McpCoin.usdc,
                     chain: McpChain.base,
@@ -1545,15 +1666,7 @@ const manifestSuite = async () => {
         pricing = catalogPricing({ settings }),
         fake = fixtureClient(),
         node = fixtureNode({ fake }),
-        polygonOnly = await fixtureFacilitator({
-            network: `eip155:137`,
-            payTo: `0x2222222222222222222222222222222222222222`,
-            amount: `50000`,
-        }),
-        evmSettings: McpSettings = fixtureSettings({
-            storageDir,
-            evm: polygonOnly.url,
-        }),
+        evmSettings: McpSettings = fixtureSettings({ storageDir }),
         evmOff = new EvmSettler({
             settings: evmSettings,
             store: ln402Replay({ ttl: 60 }),
@@ -1578,13 +1691,9 @@ const manifestSuite = async () => {
     });
 
     const
-        base = await fixtureFacilitator({
-            network: `eip155:8453`,
-            payTo: `0x1111111111111111111111111111111111111111`,
-            amount: `50000`,
-        }),
+        base = await fixtureRpc({ network: `eip155:8453` }),
         evmOn = new EvmSettler({
-            settings: fixtureSettings({ storageDir, evm: base.url }),
+            settings: fixtureSettings({ storageDir, rpcUrl: base.url }),
             store: ln402Replay({ ttl: 60 }),
         }),
         full = await new ManifestSource({
@@ -1603,7 +1712,6 @@ const manifestSuite = async () => {
         detail: JSON.stringify(full?.resources),
     });
 
-    await polygonOnly.close();
     await base.close();
 };
 
@@ -1614,15 +1722,36 @@ const evmSuite = async () => {
         payTo = `0x1111111111111111111111111111111111111111`,
         amount = `50000`,
         network = `eip155:8453`,
-        facilitator = await fixtureFacilitator({ network, payTo, amount }),
+        rpc = await fixtureRpc({ network }),
         evm = new EvmSettler({
-            settings: fixtureSettings({ storageDir, evm: facilitator.url }),
+            settings: fixtureSettings({ storageDir, rpcUrl: rpc.url }),
             store: ln402Replay({
                 file: join(storageDir, McpFile.replay),
                 ttl: 7200,
             }),
         }),
-        accepts = await evm.accepts();
+        accepts = await evm.accepts(),
+        accepted = accepts[0] as PaymentRequirements,
+        nonceOf = (value: number): string =>
+            `0x${value.toString(16).padStart(64, `0`)}`,
+        nowSec = Math.floor(tN() / 1000),
+        payloadOf = ({ nonce, to, value, validBefore }: {
+            nonce: string,
+            to?: string,
+            value?: string,
+            validBefore?: number,
+        }): Promise<string> => fixturePaymentHeader({
+            payer: fixturePayer,
+            accepted,
+            authorization: {
+                from: fixturePayer.address,
+                to: to || payTo,
+                value: value || amount,
+                validAfter: 0,
+                validBefore: validBefore ?? nowSec + 600,
+                nonce,
+            },
+        });
 
     check({
         label: `evm accept shape`,
@@ -1639,62 +1768,44 @@ const evmSuite = async () => {
     });
 
     const
-        payloadOf = ({ nonce, to, value }: {
-            nonce: string,
-            to?: string,
-            value?: string,
-        }): string => encodePaymentSignatureHeader({
-            x402Version: 2,
-            accepted: accepts[0] as PaymentRequirements,
-            payload: {
-                signature: `0xsig`,
-                authorization: {
-                    from: `0xpayer`,
-                    to: to || payTo,
-                    value: value || amount,
-                    validAfter: 0,
-                    validBefore: tN() + 600000,
-                    nonce,
-                },
-            },
-        }),
-        first = await evm.settle({ header: payloadOf({ nonce: `0xnonce1` }) });
+        firstHeader = await payloadOf({ nonce: nonceOf(1) }),
+        first = await evm.settle({ header: firstHeader });
 
     check({
         label: `evm settles`,
         ok: first.success
-            && first.transaction === `0xtx1`
+            && first.transaction === rpc.state.transactions[0]
             && !!first.header
-            && facilitator.state.settle === 1,
+            && rpc.state.settle === 1,
         detail: JSON.stringify(first),
     });
     check({
         label: `evm verify before settle`,
-        ok: facilitator.state.verify >= 1,
+        ok: rpc.state.authorizationReads >= 1
+            && rpc.state.balanceReads >= 1,
     });
 
-    const replay = await evm.settle({
-        header: payloadOf({ nonce: `0xnonce1` }),
-    });
+    const replay = await evm.settle({ header: firstHeader });
     check({
         label: `evm replay refused`,
         ok: !replay.success && replay.error === `duplicate_settlement`,
     });
 
-    facilitator.state.expired = true;
-    const expired = await evm.settle({
-        header: payloadOf({ nonce: `0xnonce2` }),
-    });
-    facilitator.state.expired = false;
     const
+        expired = await evm.settle({
+            header: await payloadOf({
+                nonce: nonceOf(2),
+                validBefore: nowSec - 1,
+            }),
+        }),
         wrongPayee = await evm.settle({
-            header: payloadOf({
-                nonce: `0xnonce3`,
+            header: await payloadOf({
+                nonce: nonceOf(3),
                 to: `0x3333333333333333333333333333333333333333`,
             }),
         }),
         underpaid = await evm.settle({
-            header: payloadOf({ nonce: `0xnonce4`, value: `1` }),
+            header: await payloadOf({ nonce: nonceOf(4), value: `1` }),
         });
     check({
         label: `evm rejections`,
@@ -1702,7 +1813,7 @@ const evmSuite = async () => {
             && expired.error === `authorization_expired`
             && wrongPayee.error === `pay_to_mismatch`
             && underpaid.error === `amount_mismatch`
-            && facilitator.state.settle === 1,
+            && rpc.state.settle === 1,
         detail: JSON.stringify({ expired, wrongPayee, underpaid }),
     });
     check({
@@ -1719,42 +1830,338 @@ const evmSuite = async () => {
         })).success,
     });
 
-    await facilitator.close();
+    await rpc.close();
 
     const
         down = new EvmSettler({
             settings: fixtureSettings({
                 storageDir,
-                evm: `http://127.0.0.1:1`,
+                rpcUrl: `http://127.0.0.1:1`,
             }),
             store: ln402Replay({ ttl: 60 }),
         }),
         downAccepts = await down.accepts();
 
-    check({ label: `evm down drops accepts`, ok: downAccepts.length === 0 });
+    check({ label: `evm accepts offline`, ok: downAccepts.length === 1 });
 
+    const downHeader = await payloadOf({ nonce: nonceOf(5) });
     let downThrew = false;
     try {
-        await down.settle({ header: payloadOf({ nonce: `0xnonce5` }) });
+        await down.settle({ header: downHeader });
     } catch {
         downThrew = true;
     };
     check({ label: `evm down throws`, ok: downThrew });
 };
 
-/** Pack with evm accept and down facilitator */
-const evmPackSuite = async () => {
+/** Evm payTo rotation */
+const evmRotationSuite = async () => {
     const
         storageDir = fixtureDir(),
-        facilitator = await fixtureFacilitator({
-            network: `eip155:8453`,
-            payTo: `0x1111111111111111111111111111111111111111`,
-            amount: `50000`,
-        }),
+        firstAddress = `0x1111111111111111111111111111111111111111`,
+        secondAddress = `0x2222222222222222222222222222222222222222`,
+        amount = `50000`,
+        network = `eip155:8453`,
+        rpc = await fixtureRpc({ network }),
         settings = configResolve({
             config: fixtureConfig({
                 storageDir,
-                facilitator: facilitator.url,
+                facilitator: fixtureFacilitatorConfig({ rpcUrl: rpc.url }),
+                payment: [{
+                    coin: McpCoin.usdc,
+                    chain: McpChain.base,
+                    amount: 0.05,
+                    credits: 20,
+                    payTo: [firstAddress, secondAddress],
+                }],
+            }),
+        }),
+        evm = new EvmSettler({
+            settings,
+            store: ln402Replay({
+                file: join(storageDir, McpFile.replay),
+                ttl: 7200,
+            }),
+        }),
+        firstAccept = (await evm.accepts())[0],
+        secondAccept = (await evm.accepts())[0],
+        thirdAccept = (await evm.accepts())[0];
+
+    check({
+        label: `evm rotates payTo`,
+        ok: firstAccept?.payTo === firstAddress
+            && secondAccept?.payTo === secondAddress
+            && thirdAccept?.payTo === firstAddress,
+        detail: JSON.stringify([firstAccept, secondAccept, thirdAccept]),
+    });
+
+    const
+        nonceOf = (value: number): string =>
+            `0x${value.toString(16).padStart(64, `0`)}`,
+        validBefore = Math.floor(tN() / 1000) + 600,
+        payloadOf = ({ nonce, to, accepted }: {
+            nonce: string,
+            to: string,
+            accepted: PaymentRequirements,
+        }): Promise<string> => fixturePaymentHeader({
+            payer: fixturePayer,
+            accepted,
+            authorization: {
+                from: fixturePayer.address,
+                to,
+                value: amount,
+                validAfter: 0,
+                validBefore,
+                nonce,
+            },
+        }),
+        paidFirst = await evm.settle({
+            header: await payloadOf({
+                nonce: nonceOf(1),
+                to: firstAddress,
+                accepted: firstAccept as PaymentRequirements,
+            }),
+        }),
+        paidSecond = await evm.settle({
+            header: await payloadOf({
+                nonce: nonceOf(2),
+                to: secondAddress,
+                accepted: secondAccept as PaymentRequirements,
+            }),
+        }),
+        paidUnknown = await evm.settle({
+            header: await payloadOf({
+                nonce: nonceOf(3),
+                to: `0x3333333333333333333333333333333333333333`,
+                accepted: secondAccept as PaymentRequirements,
+            }),
+        });
+
+    check({
+        label: `evm settles each payTo`,
+        ok: paidFirst.success
+            && paidSecond.success
+            && rpc.state.settle === 2,
+        detail: JSON.stringify({ paidFirst, paidSecond }),
+    });
+    check({
+        label: `evm rejects unknown payTo`,
+        ok: !paidUnknown.success
+            && paidUnknown.error === `pay_to_mismatch`
+            && rpc.state.settle === 2,
+        detail: JSON.stringify(paidUnknown),
+    });
+
+    await rpc.close();
+};
+
+/** Evm local validation */
+const evmValidationSuite = async () => {
+    const
+        storageDir = fixtureDir(),
+        payTo = `0x1111111111111111111111111111111111111111`,
+        amount = `50000`,
+        network = `eip155:8453`,
+        rpc = await fixtureRpc({ network }),
+        evm = new EvmSettler({
+            settings: fixtureSettings({ storageDir, rpcUrl: rpc.url }),
+            store: ln402Replay({ ttl: 60 }),
+        }),
+        accepts = await evm.accepts(),
+        accepted = accepts[0] as PaymentRequirements,
+        nonceOf = (value: number): string =>
+            `0x${value.toString(16).padStart(64, `0`)}`,
+        nowSec = Math.floor(tN() / 1000),
+        authorization = {
+            from: fixturePayer.address,
+            to: payTo,
+            value: amount,
+            validAfter: 0,
+            validBefore: nowSec + 600,
+            nonce: nonceOf(1),
+        },
+        bodyOf = (patch: Record<string, unknown>): Record<string, unknown> => ({
+            signature: `0x${`11`.repeat(65)}`,
+            authorization: { ...authorization, ...patch },
+        }),
+        headerOf = ({
+            accepted: headerAccepted,
+            payload,
+            version,
+        }: {
+            accepted?: PaymentRequirements,
+            payload?: Record<string, unknown>,
+            version?: number,
+        }): string => encodePaymentSignatureHeader({
+            x402Version: version ?? 2,
+            accepted: headerAccepted || accepted,
+            payload: payload || bodyOf({}),
+        } as PaymentPayload),
+        acceptedPatch = (patch: Record<string, unknown>): PaymentRequirements =>
+            ({ ...accepted, ...patch }) as PaymentRequirements,
+        errorOf = async (header: string): Promise<string> =>
+            (await evm.settle({ header })).error || ``;
+
+    const results = await Promise.all([
+        errorOf(encodePaymentSignatureHeader({
+            x402Version: 2,
+            payload: bodyOf({}),
+        } as PaymentPayload)),
+        errorOf(encodePaymentSignatureHeader({
+            x402Version: 2,
+            accepted,
+        } as PaymentPayload)),
+        errorOf(headerOf({ version: 1 })),
+        errorOf(headerOf({
+            accepted: acceptedPatch({ scheme: `upto` }),
+        })),
+        errorOf(headerOf({
+            accepted: acceptedPatch({ asset: `0xbad` }),
+        })),
+        errorOf(headerOf({
+            accepted: acceptedPatch({ amount: `1` }),
+        })),
+        errorOf(headerOf({
+            accepted: acceptedPatch({
+                payTo: `0x3333333333333333333333333333333333333333`,
+            }),
+        })),
+        errorOf(headerOf({ payload: { signature: `bad`, authorization } })),
+        errorOf(headerOf({ payload: { signature: `0xsig` } })),
+        errorOf(headerOf({ payload: bodyOf({ from: `bad` }) })),
+        errorOf(headerOf({ payload: bodyOf({ nonce: 123 }) })),
+        errorOf(headerOf({ payload: bodyOf({ to: `0x333` }) })),
+        errorOf(headerOf({
+            payload: bodyOf({
+                to: `0x3333333333333333333333333333333333333333`,
+            }),
+        })),
+        errorOf(headerOf({ payload: bodyOf({ value: `1` }) })),
+        errorOf(headerOf({ payload: bodyOf({ validBefore: nowSec - 1 }) })),
+        errorOf(headerOf({
+            payload: bodyOf({
+                validAfter: nowSec + 600,
+                validBefore: nowSec + 1200,
+            }),
+        })),
+        errorOf(headerOf({
+            payload: bodyOf({
+                validAfter: nowSec + 600,
+                validBefore: nowSec,
+            }),
+        })),
+    ]);
+    check({
+        label: `evm rejects invalid payloads locally`,
+        ok: results[0] === `invalid_payload`
+            && results[1] === `invalid_payload`
+            && results[2] === `invalid_payload`
+            && results[3] === `invalid_payload`
+            && results[4] === `asset_mismatch`
+            && results[5] === `amount_mismatch`
+            && results[6] === `pay_to_mismatch`
+            && results[7] === `invalid_payload`
+            && results[8] === `invalid_payload`
+            && results[9] === `invalid_payload`
+            && results[10] === `invalid_payload`
+            && results[11] === `invalid_payload`
+            && results[12] === `pay_to_mismatch`
+            && results[13] === `amount_mismatch`
+            && results[14] === `authorization_expired`
+            && results[15] === `authorization_not_yet_valid`
+            && results[16] === `invalid_payload`,
+        detail: JSON.stringify(results),
+    });
+    check({
+        label: `evm local rejects skip rpc`,
+        ok: rpc.state.authorizationReads === 0
+            && rpc.state.settle === 0,
+        detail: `${rpc.state.authorizationReads}/${rpc.state.settle}`,
+    });
+
+    const
+        wrongSigner = await evm.settle({
+            header: await fixturePaymentHeader({
+                payer: fixturePayer,
+                accepted,
+                authorization: {
+                    ...authorization,
+                    from: `0x4444444444444444444444444444444444444444`,
+                    nonce: nonceOf(2),
+                },
+            }),
+        });
+    rpc.state.used = true;
+    const used = await evm.settle({
+        header: await fixturePaymentHeader({
+            payer: fixturePayer,
+            accepted,
+            authorization: {
+                ...authorization,
+                nonce: nonceOf(3),
+            },
+        }),
+    });
+    rpc.state.used = false;
+    rpc.state.balance = BigInt(1);
+    const insufficient = await evm.settle({
+        header: await fixturePaymentHeader({
+            payer: fixturePayer,
+            accepted,
+            authorization: {
+                ...authorization,
+                nonce: nonceOf(4),
+            },
+        }),
+    });
+    rpc.state.balance = BigInt(`1000000000000`);
+    check({
+        label: `evm rpc rejects unavailable funds`,
+        ok: !wrongSigner.success
+            && wrongSigner.error === `invalid_signature`
+            && !used.success
+            && used.error === `authorization_used`
+            && !insufficient.success
+            && insufficient.error === `insufficient_funds`
+            && rpc.state.settle === 0,
+        detail: JSON.stringify({ wrongSigner, used, insufficient }),
+    });
+
+    const
+        upperAccepted = acceptedPatch({
+            asset: `0x833589FCD6EDB6E08F4C7C32D4F71B54BDA02913`,
+            payTo: payTo.toUpperCase().replace(`0X`, `0x`),
+        }),
+        mixed = await evm.settle({
+            header: await fixturePaymentHeader({
+                payer: fixturePayer,
+                accepted: upperAccepted,
+                authorization: {
+                    ...authorization,
+                    to: payTo.toUpperCase().replace(`0X`, `0x`),
+                    nonce: nonceOf(5),
+                },
+            }),
+        });
+    check({
+        label: `evm accepts case insensitive fields`,
+        ok: mixed.success && rpc.state.settle === 1,
+        detail: JSON.stringify(mixed),
+    });
+
+    await rpc.close();
+};
+
+/** Pack with evm accept and down rpc */
+const evmPackSuite = async () => {
+    const
+        storageDir = fixtureDir(),
+        network = `eip155:8453`,
+        rpc = await fixtureRpc({ network }),
+        settings = configResolve({
+            config: fixtureConfig({
+                storageDir,
+                facilitator: fixtureFacilitatorConfig({ rpcUrl: rpc.url }),
                 payment: [
                     {
                         coin: McpCoin.sats,
@@ -1826,19 +2233,16 @@ const evmPackSuite = async () => {
     });
 
     const
-        header = encodePaymentSignatureHeader({
-            x402Version: 2,
-            accepted: required.accepts[1],
-            payload: {
-                signature: `0xsig`,
-                authorization: {
-                    from: `0xpayer`,
-                    to: `0x1111111111111111111111111111111111111111`,
-                    value: `50000`,
-                    validAfter: 0,
-                    validBefore: tN() + 600000,
-                    nonce: `0xnoncepack`,
-                },
+        header = await fixturePaymentHeader({
+            payer: fixturePayer,
+            accepted: required.accepts[1] as PaymentRequirements,
+            authorization: {
+                from: fixturePayer.address,
+                to: `0x1111111111111111111111111111111111111111`,
+                value: `50000`,
+                validAfter: 0,
+                validBefore: Math.floor(tN() / 1000) + 600,
+                nonce: `0x${`01`.repeat(32)}`,
             },
         }),
         paid = await ask({ headers: { 'payment-signature': header } });
@@ -1856,7 +2260,7 @@ const evmPackSuite = async () => {
         evmOnlySettings = configResolve({
             config: fixtureConfig({
                 storageDir,
-                facilitator: facilitator.url,
+                facilitator: fixtureFacilitatorConfig({ rpcUrl: rpc.url }),
                 payment: [{
                     coin: McpCoin.usdc,
                     chain: McpChain.base,
@@ -1897,11 +2301,11 @@ const evmPackSuite = async () => {
         detail: JSON.stringify(evmOnlyRequired.accepts),
     });
 
-    await facilitator.close();
+    await rpc.close();
 
     const downSettings = fixtureSettings({
         storageDir,
-        evm: `http://127.0.0.1:1`,
+        rpcUrl: `http://127.0.0.1:1`,
     });
     const { record, res } = fixtureRes();
     await packProcess({
@@ -1932,6 +2336,165 @@ const evmPackSuite = async () => {
         ok: record.status === 503,
         detail: `${record.status} ${record.text}`,
     });
+};
+
+/** Managed relayer */
+const managedSuite = async () => {
+    const
+        storageDir = fixtureDir(),
+        network = `eip155:8453`,
+        contractAddress = `0x9999999999999999999999999999999999999999`,
+        payTo = `0x1111111111111111111111111111111111111111`,
+        received: McpRelayerSettleRequest[] = [],
+        apiKeys: string[] = [],
+        server = createServer((
+            req: IncomingMessage,
+            res: ServerResponse,
+        ) => {
+            let text = ``;
+            req.on(`data`, (chunk: Buffer) => {
+                text += chunk.toString();
+            });
+            req.on(`end`, () => {
+                const data = fixtureJson<McpRelayerSettleRequest>(text);
+                if (data) received.push(data);
+                apiKeys.push(`${req.headers[`x-api-key`] || ``}`);
+                res.writeHead(200, { 'content-type': `application/json` });
+                res.end(JSON.stringify({
+                    ok: 1,
+                    transaction: `0xmanaged`,
+                    network,
+                }));
+            });
+        }),
+        relayerUrl = await new Promise<string>((resolve) => {
+            server.listen(0, `127.0.0.1`, () => {
+                const address = server.address();
+                const port = typeof address == `object` && address
+                    ? address.port
+                    : 0;
+                resolve(`http://127.0.0.1:${port}`);
+            });
+        }),
+        facilitator = {
+            relayer: {
+                url: relayerUrl,
+                apiKey: `secret`,
+                contract: { [network]: contractAddress },
+            },
+        },
+        settings = configResolve({
+            config: fixtureConfig({
+                storageDir,
+                facilitator,
+                payment: [{
+                    coin: McpCoin.usdc,
+                    chain: McpChain.base,
+                    amount: 0.05,
+                    credits: 20,
+                    payTo,
+                }],
+            }),
+        }),
+        evm = new EvmSettler({
+            settings,
+            store: ln402Replay({ ttl: 60 }),
+        }),
+        accept = (await evm.accepts())[0],
+        authorization = {
+            from: fixturePayer.address,
+            to: contractAddress,
+            value: `50000`,
+            validAfter: 0,
+            validBefore: Math.floor(tN() / 1000) + 600,
+            nonce: `0x${`02`.repeat(32)}`,
+        };
+    check({
+        label: `managed accept uses settlement contract`,
+        ok: accept?.payTo === contractAddress
+            && accept?.extra?.payout === payTo
+            && accept?.amount === `50000`,
+        detail: JSON.stringify(accept),
+    });
+
+    const
+        wrongTo = await evm.settle({
+            header: await fixturePaymentHeader({
+                payer: fixturePayer,
+                accepted: accept as PaymentRequirements,
+                authorization: {
+                    ...authorization,
+                    to: payTo,
+                    nonce: `0x${`03`.repeat(32)}`,
+                },
+            }),
+        }),
+        settled = await evm.settle({
+            header: await fixturePaymentHeader({
+                payer: fixturePayer,
+                accepted: accept as PaymentRequirements,
+                authorization,
+            }),
+        });
+    check({
+        label: `managed rejects direct payTo`,
+        ok: !wrongTo.success && wrongTo.error === `pay_to_mismatch`,
+        detail: JSON.stringify(wrongTo),
+    });
+    check({
+        label: `managed settles through relayer`,
+        ok: settled.success
+            && settled.transaction === `0xmanaged`
+            && received.length === 1
+            && received[0]?.payTo === payTo
+            && received[0]?.contract === contractAddress
+            && received[0]?.from === fixturePayer.address
+            && received[0]?.value === `50000`
+            && apiKeys[0] === `secret`,
+        detail: JSON.stringify({ settled, received, apiKeys }),
+    });
+    checkThrows({
+        label: `managed config requires contract`,
+        run: () => configResolve({
+            config: fixtureConfig({
+                storageDir,
+                facilitator: {
+                    relayer: { url: relayerUrl, contract: {} },
+                },
+                payment: [{
+                    coin: McpCoin.usdc,
+                    chain: McpChain.base,
+                    amount: 0.05,
+                    credits: 20,
+                    payTo,
+                }],
+            }),
+        }),
+    });
+    checkThrows({
+        label: `managed config rejects both relayers`,
+        run: () => configResolve({
+            config: fixtureConfig({
+                storageDir,
+                facilitator: {
+                    relayerKey: fixtureRelayerKey,
+                    relayer: {
+                        url: relayerUrl,
+                        contract: { [network]: contractAddress },
+                    },
+                },
+                payment: [{
+                    coin: McpCoin.usdc,
+                    chain: McpChain.base,
+                    amount: 0.05,
+                    credits: 20,
+                    payTo,
+                }],
+            }),
+        }),
+    });
+
+    await new Promise<void>(resolve => server.close(() => resolve()));
 };
 
 /** Stats */
@@ -2218,7 +2781,10 @@ const run = async () => {
     sessionSuite();
     await manifestSuite();
     await evmSuite();
+    await evmRotationSuite();
+    await evmValidationSuite();
     await evmPackSuite();
+    await managedSuite();
     statsSuite();
     withdrawSuite();
     cliSuite();

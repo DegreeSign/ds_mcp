@@ -8,6 +8,7 @@ const
         '@degreesign/utils': `commonjs @degreesign/utils`,
         '@coinexams/lightning': `commonjs @coinexams/lightning`,
         '@x402/core': `commonjs @x402/core`,
+        'ethers': `commonjs ethers`,
     },
     base = (entry: string, filename: string): webpack.Configuration => ({
         entry,

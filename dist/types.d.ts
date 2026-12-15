@@ -468,8 +468,8 @@ interface McpPaymentRow {
     amount: number;
     /** Credits granted */
     credits: number;
-    /** Evm receiving address */
-    payTo?: string;
+    /** Evm receiving address or addresses */
+    payTo?: string | string[];
 }
 /** Public payment row */
 interface McpPricingRow {
@@ -536,10 +536,8 @@ interface McpServerConfig {
     install?: McpInstall;
     /** Accepted payment rails */
     payment?: McpPaymentRow[];
-    /** Facilitator url */
-    facilitator?: string;
-    /** Facilitator timeout in ms */
-    facilitatorTimeoutMs?: number;
+    /** Evm facilitator config */
+    facilitator?: McpFacilitatorConfig;
     /** Limit overrides */
     limits?: McpLimitsConfig;
     /** Allowed browser origins */
@@ -548,6 +546,93 @@ interface McpServerConfig {
     aliases?: string[];
     /** Request gate hook */
     guard?: McpGuard;
+}
+/** Evm relayer config */
+interface McpRelayerConfig {
+    /** Settlement relayer url */
+    url: string;
+    /** Optional relayer api key */
+    apiKey?: string;
+    /** Optional settlement contract overrides */
+    contract?: Partial<Record<McpNetwork, string>>;
+}
+/** Evm facilitator config */
+interface McpFacilitatorConfig {
+    /** Rpc urls by network */
+    rpc?: Partial<Record<McpNetwork, string | string[]>>;
+    /** Settlement relayer private key */
+    relayerKey?: string;
+    /** Managed relayer settings */
+    relayer?: McpRelayerConfig;
+    /** Rpc timeout in ms */
+    timeoutMs?: number;
+}
+/** Evm facilitator settings */
+interface McpFacilitatorSettings {
+    /** Rpc urls by network */
+    rpc?: Partial<Record<McpNetwork, string[]>>;
+    /** Settlement relayer private key */
+    relayerKey?: string;
+    /** Managed relayer settings */
+    relayer?: McpRelayerConfig;
+    /** Rpc timeout in ms */
+    timeoutMs: number;
+}
+/** Relayer settle request */
+interface McpRelayerSettleRequest {
+    /** Settlement network */
+    network: McpNetwork;
+    /** Settlement contract address */
+    contract: string;
+    /** Payer address */
+    from: string;
+    /** Merchant payout address */
+    payTo: string;
+    /** Atomic amount */
+    value: string;
+    /** Valid after unix seconds */
+    validAfter: number;
+    /** Valid before unix seconds */
+    validBefore: number;
+    /** 32 byte nonce */
+    nonce: string;
+    /** Eip-712 signature */
+    signature: string;
+}
+/** Relayer settle response */
+interface McpRelayerSettleResponse {
+    /** Success flag */
+    ok?: number;
+    /** Transaction hash */
+    transaction?: string;
+    /** Settled network */
+    network?: string;
+    /** Failure code */
+    error?: string;
+}
+/** Evm authorization */
+interface McpEvmAuthorization {
+    /** Payer address */
+    from: string;
+    /** Payee address */
+    to: string;
+    /** Atomic amount */
+    value: string;
+    /** Valid after unix seconds */
+    validAfter: number;
+    /** Valid before unix seconds */
+    validBefore: number;
+    /** 32 byte nonce */
+    nonce: string;
+    /** Eip-712 signature */
+    signature: string;
+}
+/** Evm authorization parse result */
+interface McpEvmAuthorizationResult {
+    /** Parsed authorization */
+    authorization?: McpEvmAuthorization;
+    /** Parse error */
+    error?: string;
 }
 /** Project facing site config */
 interface McpSiteConfig {
@@ -565,10 +650,8 @@ interface McpSiteConfig {
     payment?: McpPaymentRow[];
     /** Agent install hints */
     install?: McpInstall;
-    /** Facilitator url */
-    facilitator?: string;
-    /** Facilitator timeout in ms */
-    facilitatorTimeoutMs?: number;
+    /** Evm facilitator config */
+    facilitator?: McpFacilitatorConfig;
     /** Limit overrides */
     limits?: McpLimitsConfig;
     /** Allowed browser origins */
@@ -633,17 +716,15 @@ interface McpEvmRow extends McpChainRow {
     amount: number;
     /** Credits granted */
     credits: number;
-    /** Receiving address */
-    payTo: string;
+    /** Receiving addresses */
+    payTo: string[];
 }
 /** Resolved evm settings */
 interface McpEvmSettings {
     /** Resolved accept rows */
     rows: McpEvmRow[];
-    /** Facilitator url */
-    facilitator: string;
-    /** Facilitator timeout in ms */
-    facilitatorTimeoutMs: number;
+    /** Evm facilitator settings */
+    facilitator: McpFacilitatorSettings;
 }
 /** Resolved payment settings */
 interface McpPaymentSettings {
@@ -1535,4 +1616,4 @@ interface McpStatsDeps {
     /** Lightning node */
     node?: McpNode;
 }
-export { McpCoin, McpChain, McpScheme, McpRoute, McpManifestRoute, McpHttpMethod, McpFile, McpHeader, McpBodyType, McpError, McpMethod, McpRpcCode, McpDefaultTool, McpLedgerTag, McpRateTag, McpSessionStatus, McpWithdrawError, McpAddressKind, McpCliCommand, McpCliInput, McpConnectOptions, McpTokenFile, McpJson, McpJsonObject, McpToolOutput, McpLightningClient, McpContent, McpServerInfo, McpRpcResult, McpSchema, McpNetwork, McpCatalog, McpServiceConfig, McpInstall, McpServiceManifest, McpManifestTool, McpAsset, McpClientSnippets, McpManifestInput, McpBuildCompiler, McpBuildCompilation, McpToolContext, McpToolRun, McpToolRunFn, McpToolDefinition, McpToolDeclaration, McpTool, McpResolveInput, McpResolver, McpPaymentRow, McpPricingRow, McpChainRow, McpLightningPack, McpPaymentSettings, McpGuard, McpGuardInput, McpLimitsConfig, McpServerConfig, McpSiteConfig, McpLimits, McpEvmSettings, McpEvmRow, McpSettings, McpSecrets, McpLedgerLine, McpToolUsage, McpClientState, McpPackRes, McpBalanceToolUsage, McpBalanceData, McpPricingTool, McpPricingData, McpToolPriceMeta, McpToolDescriptor, McpRefused, McpRpcRequest, McpRpcError, McpRpcResponse, McpToolCallParams, McpCallInput, McpUserStats, McpStatsToolUsage, McpFundsData, McpStatsData, McpStatsStored, McpStatsToolCounter, McpStatsFile, McpWithdrawInput, McpWithdrawResult, McpWithdrawAudit, McpSession, McpSessionObj, McpSessionReq, McpSessionCreate, McpSessionOpen, McpSessionRefused, McpSessionPoll, McpTopUp, McpAccept, McpResource, McpPaymentRequired, McpX402Accept, McpX402Resource, McpX402Manifest, McpRequest, McpData, McpReplyBody, McpEvmSettleRes, McpServerHandle, McpStartInput, McpSite, McpRateWindow, McpRateGuard, McpCreditTotals, McpLedger, McpStatsStore, McpNode, McpEvmSettler, McpRpcDeps, McpPackDeps, McpSessionDeps, McpManifestDeps, McpWithdrawDeps, McpStatsDeps, };
+export { McpCoin, McpChain, McpScheme, McpRoute, McpManifestRoute, McpHttpMethod, McpFile, McpHeader, McpBodyType, McpError, McpMethod, McpRpcCode, McpDefaultTool, McpLedgerTag, McpRateTag, McpSessionStatus, McpWithdrawError, McpAddressKind, McpCliCommand, McpCliInput, McpConnectOptions, McpTokenFile, McpJson, McpJsonObject, McpToolOutput, McpLightningClient, McpContent, McpServerInfo, McpRpcResult, McpSchema, McpNetwork, McpCatalog, McpServiceConfig, McpInstall, McpServiceManifest, McpManifestTool, McpAsset, McpClientSnippets, McpManifestInput, McpBuildCompiler, McpBuildCompilation, McpToolContext, McpToolRun, McpToolRunFn, McpToolDefinition, McpToolDeclaration, McpTool, McpResolveInput, McpResolver, McpPaymentRow, McpPricingRow, McpChainRow, McpLightningPack, McpPaymentSettings, McpGuard, McpGuardInput, McpLimitsConfig, McpServerConfig, McpSiteConfig, McpLimits, McpFacilitatorConfig, McpFacilitatorSettings, McpRelayerConfig, McpRelayerSettleRequest, McpRelayerSettleResponse, McpEvmAuthorization, McpEvmAuthorizationResult, McpEvmSettings, McpEvmRow, McpSettings, McpSecrets, McpLedgerLine, McpToolUsage, McpClientState, McpPackRes, McpBalanceToolUsage, McpBalanceData, McpPricingTool, McpPricingData, McpToolPriceMeta, McpToolDescriptor, McpRefused, McpRpcRequest, McpRpcError, McpRpcResponse, McpToolCallParams, McpCallInput, McpUserStats, McpStatsToolUsage, McpFundsData, McpStatsData, McpStatsStored, McpStatsToolCounter, McpStatsFile, McpWithdrawInput, McpWithdrawResult, McpWithdrawAudit, McpSession, McpSessionObj, McpSessionReq, McpSessionCreate, McpSessionOpen, McpSessionRefused, McpSessionPoll, McpTopUp, McpAccept, McpResource, McpPaymentRequired, McpX402Accept, McpX402Resource, McpX402Manifest, McpRequest, McpData, McpReplyBody, McpEvmSettleRes, McpServerHandle, McpStartInput, McpSite, McpRateWindow, McpRateGuard, McpCreditTotals, McpLedger, McpStatsStore, McpNode, McpEvmSettler, McpRpcDeps, McpPackDeps, McpSessionDeps, McpManifestDeps, McpWithdrawDeps, McpStatsDeps, };

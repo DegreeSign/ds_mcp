@@ -37,22 +37,41 @@ interface FixtureResRecord {
     text: string,
 }
 
-/** Mock facilitator state */
-interface FixtureFacilitatorState {
-    /** Verify count */
-    verify: number,
-    /** Settle count */
-    settle: number,
-    /** Force an expired authorisation */
-    expired: boolean,
+/** Rpc request param */
+type FixtureRpcParam = string | number | boolean | null | object;
+
+/** Rpc request */
+interface FixtureRpcRequest {
+    /** Request id */
+    id?: string | number,
+    /** Method name */
+    method?: string,
+    /** Method params */
+    params?: FixtureRpcParam[],
 }
 
-/** Mock facilitator */
-interface FixtureFacilitator {
+/** Mock rpc state */
+interface FixtureRpcState {
+    /** Authorization state read count */
+    authorizationReads: number,
+    /** Balance read count */
+    balanceReads: number,
+    /** Settle count */
+    settle: number,
+    /** Authorization used flag */
+    used: boolean,
+    /** Payer balance */
+    balance: bigint,
+    /** Settled transaction hashes */
+    transactions: string[],
+}
+
+/** Mock rpc */
+interface FixtureRpc {
     /** Base url */
     url: string,
     /** Mutable state */
-    state: FixtureFacilitatorState,
+    state: FixtureRpcState,
     /** Http server */
     server: Server,
     /** Close the server */
@@ -70,10 +89,12 @@ interface FixtureOrigin {
 }
 
 export type {
+    FixtureRpcParam,
+    FixtureRpcRequest,
     FixtureNodeState,
     FixtureClient,
     FixtureResRecord,
-    FixtureFacilitatorState,
-    FixtureFacilitator,
+    FixtureRpcState,
+    FixtureRpc,
     FixtureOrigin,
 };

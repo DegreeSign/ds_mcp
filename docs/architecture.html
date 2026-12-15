@@ -497,11 +497,11 @@ const e = (from, to, kind) => EDGES.push({ from, to, kind });
 const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
-f(`entry`, `entry`, `index.ts`, `src/index.ts`, 193);
+f(`entry`, `entry`, `index.ts`, `src/index.ts`, 207);
 f(`cli`, `entry`, `cli.ts`, `src/cli.ts`, 58);
 f(`connect`, `entry`, `connect.ts`, `src/client/connect.ts`, 384);
 f(`store`, `entry`, `store.ts`, `src/client/store.ts`, 88);
-f(`site`, `entry`, `site.ts`, `src/publish/site.ts`, 123);
+f(`site`, `entry`, `site.ts`, `src/publish/site.ts`, 121);
 f(`gate`, `gate`, `server.ts`, `src/gateway/server.ts`, 389);
 f(`rpc`, `surface`, `rpc.ts`, `src/gateway/rpc.ts`, 362);
 f(`catalog`, `surface`, `catalog.ts`, `src/catalog/catalog.ts`, 124);
@@ -512,7 +512,8 @@ f(`pack`, `surface`, `pack.ts`, `src/payments/pack.ts`, 337);
 f(`session`, `surface`, `session.ts`, `src/gateway/session.ts`, 309);
 f(`manifest`, `surface`, `manifest.ts`, `src/publish/manifest.ts`, 147);
 f(`node`, `settle`, `lightning.ts`, `src/payments/lightning.ts`, 35);
-f(`evm`, `settle`, `evm.ts`, `src/payments/evm.ts`, 165);
+f(`evm`, `settle`, `evm.ts`, `src/payments/evm.ts`, 281);
+f(`facilitator`, `settle`, `facilitator.ts`, `src/payments/facilitator.ts`, 507);
 f(`x402`, `settle`, `x402.ts`, `src/payments/x402.ts`, 84);
 f(`withdraw`, `settle`, `withdraw.ts`, `src/payments/withdraw.ts`, 171);
 f(`qr`, `settle`, `qr.ts`, `src/payments/qr.ts`, 18);
@@ -521,18 +522,18 @@ f(`stats`, `state`, `stats.ts`, `src/state/stats.ts`, 283);
 f(`auth`, `state`, `auth.ts`, `src/core/auth.ts`, 63);
 f(`rate`, `state`, `rate.ts`, `src/core/rate.ts`, 47);
 f(`secrets`, `state`, `secrets.ts`, `src/core/secrets.ts`, 74);
-f(`config`, `state`, `config.ts`, `src/catalog/config.ts`, 349);
-f(`types`, `types`, `types.ts`, `src/types.ts`, 1775);
+f(`config`, `state`, `config.ts`, `src/catalog/config.ts`, 466);
+f(`types`, `types`, `types.ts`, `src/types.ts`, 1870);
 f(`build`, `build`, `build.ts`, `src/publish/build.ts`, 46);
-f(`pkg`, `build`, `package.json`, `package.json`, 81);
-f(`bundle`, `build`, `webpack.config.ts`, `webpack.config.ts`, 58);
+f(`pkg`, `build`, `package.json`, `package.json`, 83);
+f(`bundle`, `build`, `webpack.config.ts`, `webpack.config.ts`, 59);
 f(`bin`, `build`, `degreesign-mcp.js`, `bin/degreesign-mcp.js`, 2);
-f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2234);
+f(`tests`, `build`, `run.ts`, `tests/run.ts`, 2800);
 
 n(`host`, `input`, 0, `Request`,
     `pm2 · MCP client · operator shell`,
     `The provider process, its MCP clients and the admin shell.`);
-n(`entry`, `public`, 103, `public exports`,
+n(`entry`, `public`, 111, `public exports`,
     `startMcpServer · createMcp · schema builders`,
     `The gateway, the site builder, the schema helpers and the public types.`);
 n(`cli`, `parse`, 20, `cliParse`,
@@ -589,10 +590,10 @@ n(`store`, `forget`, 72, `tokenForget`,
 n(`site`, `create`, 26, `createMcp`,
     `(config: McpSiteConfig) => McpSite`,
     `Resolve one site once: catalog, price card and manifest, with no listener.`);
-n(`site`, `assets`, 59, `assets`,
+n(`site`, `assets`, 57, `assets`,
     `() => McpAsset[]`,
     `Render the service manifest as a text asset.`);
-n(`site`, `write`, 109, `staticAssets`,
+n(`site`, `write`, 107, `staticAssets`,
     `({ wellKnownDir }) => void`,
     `Write the manifest to disk for a plain build script.`);
 n(`gate`, `start`, 63, `startMcpServer`,
@@ -691,21 +692,42 @@ n(`node`, `client`, 5, `LightningNode`,
 n(`node`, `start`, 22, `client`,
     `() => McpLightningClient | undefined`,
     `Return the node client, or nothing while the retry window is open.`);
-n(`evm`, `settler`, 27, `EvmSettler`,
+n(`evm`, `settler`, 32, `EvmSettler`,
     `class EvmSettler`,
-    `Hold the token table, the facilitator client and the accept whitelist.`);
-n(`evm`, `accepts`, 91, `accepts`,
-    `({ credits, usd }) => Promise<McpAccept[]>`,
-    `Keep only the pairs the facilitator lists for the exact scheme.`);
-n(`evm`, `settle`, 106, `settle`,
+    `Hold the local facilitator, payment rows and payTo rotation cursors.`);
+n(`evm`, `accepts`, 88, `accepts`,
+    `() => Promise<McpAccept[]>`,
+    `Keep configured rows and rotate each row's payTo address.`);
+n(`evm`, `settle`, 109, `settle`,
     `({ header }) => Promise<McpEvmSettleRes>`,
-    `Decode, verify, claim the nonce and settle through the facilitator.`);
+    `Decode, validate locally, verify, claim the nonce and settle.`);
+n(`facilitator`, `class`, 60, `EvmFacilitator`,
+    `class EvmFacilitator implements FacilitatorClient`,
+    `Verify and settle EIP-3009 payments through local RPC or a managed relayer.`);
+n(`facilitator`, `timeout`, 70, `withTimeout`,
+    `({ label, run }) => Promise<T>`,
+    `Bound every RPC read, broadcast and receipt wait by the configured timeout.`);
+n(`facilitator`, `provider`, 114, `providerFor`,
+    `({ network }) => Promise<JsonRpcProvider>`,
+    `Probe each RPC URL in order, cache the working provider and validate its chain.`);
+n(`facilitator`, `authorization`, 159, `authorizationOf`,
+    `({ payload, requirements }) => McpEvmAuthorizationResult`,
+    `Parse and range-check the signed EIP-3009 authorization against the accept.`);
+n(`facilitator`, `supported`, 235, `getSupported`,
+    `() => Promise<SupportedResponse>`,
+    `Report every configured EVM row without a hosted facilitator call.`);
+n(`facilitator`, `verify`, 250, `verify`,
+    `(paymentPayload, paymentRequirements) => Promise<VerifyResponse>`,
+    `Recover the EIP-712 signer, then check on-chain nonce use and balance over RPC.`);
+n(`facilitator`, `settle`, 339, `settle`,
+    `(paymentPayload, paymentRequirements) => Promise<SettleResponse>`,
+    `Settle through the managed relayer or the local relayer wallet.`);
 n(`x402`, `source`, 14, `ManifestSource`,
     `class ManifestSource`,
     `Cache the live payment manifest for five minutes.`);
 n(`x402`, `read`, 26, `read`,
     `() => Promise<McpX402Manifest | undefined>`,
-    `List the lightning accept plus every facilitator-approved chain.`);
+    `List the lightning accept plus every configured EVM row.`);
 n(`qr`, `pay`, 9, `payQr`,
     `({ invoice }) => Promise<string>`,
     `Render a bolt11 invoice as a PNG data URI.`);
@@ -760,31 +782,40 @@ n(`rate`, `allow`, 14, `allow`,
 n(`secrets`, `load`, 24, `secretsLoad`,
     `({ storageDir }) => McpSecrets`,
     `Create, tighten and read the shared signature and macaroon secrets.`);
-n(`config`, `resolve`, 255, `configResolve`,
+n(`config`, `resolve`, 370, `configResolve`,
     `({ config }) => McpSettings`,
     `Validate the config and resolve limits and payment rails.`);
-n(`config`, `pay`, 174, `paymentResolve`,
-    `({ payment, facilitator, facilitatorTimeoutMs }) => McpPaymentSettings`,
+n(`config`, `pay`, 280, `paymentResolve`,
+    `({ payment, facilitator }) => McpPaymentSettings`,
     `Validate every rail and split it into lightning and evm settings.`);
-n(`config`, `rows`, 45, `chainRows`,
+n(`config`, `facilitator`, 195, `facilitatorResolve`,
+    `({ facilitator, rows }) => McpFacilitatorSettings`,
+    `Validate RPC lists per network, relayer key and managed relayer.`);
+n(`config`, `rows`, 47, `chainRows`,
     `McpChainRow[]`,
     `The bundled mainnet stablecoin table with domains and decimals.`);
 n(`types`, `config`, 575, `McpServerConfig`,
     `port · publicUrl · storageDir · service · tools · payment`,
     `The one object a provider writes; everything else is derived.`);
+n(`types`, `relayer`, 607, `McpRelayerConfig`,
+    `url · apiKey · contract`,
+    `The managed relayer settings a provider passes in.`);
+n(`types`, `facilitator`, 617, `McpFacilitatorConfig`,
+    `rpc · relayerKey · relayer · timeoutMs`,
+    `The local EVM facilitator settings a provider passes in.`);
 n(`types`, `tool`, 454, `McpToolDefinition`,
     `name · description · credits · inputSchema · run`,
     `One gated tool: its price, its schema and its handler.`);
-n(`types`, `settings`, 719, `McpSettings`,
+n(`types`, `settings`, 807, `McpSettings`,
     `resolved config plus limits`,
     `The validated config every module receives after boot.`);
-n(`types`, `ledger`, 1497, `McpLedger`,
+n(`types`, `ledger`, 1585, `McpLedger`,
     `grant · charge · refund · balance`,
     `The credit surface every protocol module depends on.`);
-n(`types`, `stats`, 1116, `McpStatsData`,
+n(`types`, `stats`, 1204, `McpStatsData`,
     `calls · credits · users · toolsUsage · withdrawals`,
     `The admin stats view returned by the handle.`);
-n(`types`, `site`, 1443, `McpSite`,
+n(`types`, `site`, 1531, `McpSite`,
     `start · stats · assets · staticAssets · llmsSection`,
     `The assembled site a build plugin or the host starts and reads.`);
 n(`build`, `plugin`, 11, `McpBuildPlugin`,
@@ -873,12 +904,25 @@ e(`rpc.topUp`, `session.open`, `call`);
 e(`rpc.topUp`, `qr.pay`, `call`);
 e(`pack.process`, `pack.advert`, `call`);
 e(`config.resolve`, `config.pay`, `call`);
+e(`config.pay`, `config.facilitator`, `call`);
 e(`config.pay`, `config.rows`, `call`);
 e(`catalog.pricing`, `catalog.card`, `call`);
 e(`manifest.build`, `catalog.card`, `call`);
 e(`pack.process`, `ledger.grant`, `call`);
 e(`pack.process`, `evm.accepts`, `call`);
 e(`pack.process`, `evm.settle`, `call`);
+e(`evm.settler`, `facilitator.class`, `call`);
+e(`evm.accepts`, `facilitator.supported`, `call`);
+e(`evm.settle`, `facilitator.verify`, `call`);
+e(`evm.settle`, `facilitator.settle`, `call`);
+e(`facilitator.verify`, `facilitator.authorization`, `call`);
+e(`facilitator.verify`, `facilitator.provider`, `call`);
+e(`facilitator.verify`, `facilitator.timeout`, `call`);
+e(`facilitator.settle`, `facilitator.authorization`, `call`);
+e(`facilitator.settle`, `facilitator.provider`, `call`);
+e(`facilitator.settle`, `facilitator.timeout`, `call`);
+e(`facilitator.provider`, `facilitator.timeout`, `call`);
+e(`entry.public`, `types.facilitator`, `type`);
 e(`pack.process`, `node.start`, `call`);
 e(`session.process`, `session.create`, `call`);
 e(`session.process`, `session.poll`, `call`);
@@ -886,7 +930,6 @@ e(`session.create`, `node.start`, `call`);
 e(`session.poll`, `ledger.grant`, `call`);
 e(`x402.read`, `node.start`, `call`);
 e(`x402.read`, `evm.accepts`, `call`);
-e(`evm.settle`, `auth.sign`, `call`);
 e(`withdraw.run`, `node.start`, `call`);
 e(`withdraw.run`, `stats.stats`, `call`);
 e(`ledger.grant`, `auth.sign`, `call`);
@@ -946,8 +989,8 @@ FLOWS.pack = {
     steps: [
         step([`pack.process`, `pack.advert`],
             ` A keyless request answers 402 with lightning and every chain.`),
-        step([`evm.settle`, `evm.accepts`],
-            ` A signed accept is verified, its nonce claimed and settled.`),
+        step([`evm.settle`, `evm.accepts`, `facilitator.verify`],
+            ` A signed accept is verified over RPC, its nonce claimed and settled.`),
         step([`ledger.grant`],
             ` One key and one grant line are written before the reply.`),
         step([`stats.snapshot`, `host.input`],

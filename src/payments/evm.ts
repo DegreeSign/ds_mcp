@@ -1,7 +1,6 @@
 import {
     decodePaymentSignatureHeader,
     encodePaymentResponseHeader,
-    HTTPFacilitatorClient,
 } from '@x402/core/http';
 import type { PaymentPayload } from '@x402/core/types';
 import { x402Version } from '@x402/core';
@@ -16,24 +15,28 @@ import {
     McpScheme,
     McpSettings,
 } from '../types';
-import { authHash } from '../core/auth';
+import { EvmFacilitator } from './facilitator';
 
 const
     /** Challenge lifetime (s) */
     evmTimeoutSeconds = 120,
-    /** Supported list retry (ms) */
-    evmSupportedRetryMs = 300000;
+    /** Evm address shape */
+    evmAddressPattern = /^0x[0-9a-fA-F]{40}$/,
+    /** Evm bytes32 shape */
+    evmNoncePattern = /^0x[0-9a-fA-F]{64}$/,
+    /** Evm signature shape */
+    evmSignaturePattern = /^0x[0-9a-fA-F]{130}$/,
+    /** Decimal integer shape */
+    evmAmountPattern = /^\d+$/;
 
 class EvmSettler implements McpEvmSettler {
     private readonly settings: McpSettings;
 
     private readonly store: LN402Store;
 
-    private readonly facilitator: HTTPFacilitatorClient;
+    private readonly facilitator: EvmFacilitator;
 
-    private networks: McpNetwork[] | undefined;
-
-    private retryAt = 0;
+    private readonly cursors = new Map<McpNetwork, number>();
 
     constructor({ settings, store }: {
         settings: McpSettings,
@@ -41,50 +44,44 @@ class EvmSettler implements McpEvmSettler {
     }) {
         this.settings = settings;
         this.store = store;
-        this.facilitator = new HTTPFacilitatorClient({
-            url: settings.payment?.evm?.facilitator,
-            timeoutMs: settings.payment?.evm?.facilitatorTimeoutMs,
-        });
+        this.facilitator = new EvmFacilitator({ settings });
     }
 
     /** Accept for one resolved row */
-    private acceptOf({ row }: { row: McpEvmRow }): McpAccept {
+    private acceptOf({ row, payTo }: {
+        row: McpEvmRow,
+        payTo: string,
+    }): McpAccept {
+        const
+            contract = this.settings.payment?.evm?.facilitator.relayer
+                ?.contract?.[row.network];
         return {
             scheme: McpScheme.exact,
             network: row.network,
             asset: row.asset,
             amount: `${Math.round(row.amount * 10 ** row.decimals)}`,
-            payTo: row.payTo,
+            payTo: contract || payTo,
             maxTimeoutSeconds: evmTimeoutSeconds,
             extra: {
                 name: row.name,
                 version: row.version,
                 credits: row.credits,
+                ...(contract ? { payout: payTo } : {}),
             },
         };
     }
 
-    /** Networks listed by the facilitator */
+    /** Supported networks */
     private async live(): Promise<McpNetwork[]> {
-        if (this.networks) return this.networks;
-        if (tN() < this.retryAt)
-            throw new Error(`facilitator is cooling down`);
-        try {
-            const
-                supported = await this.facilitator.getSupported(),
-                networks: McpNetwork[] = [];
-            for (const kind of supported?.kinds || [])
-                if (
-                    kind.x402Version == x402Version
-                    && kind.scheme == McpScheme.exact
-                ) networks.push(kind.network);
-            this.networks = networks;
-            return networks;
-        } catch (e) {
-            this.retryAt = tN() + evmSupportedRetryMs;
-            console.log(`facilitator probe failed`, e);
-            throw e;
-        };
+        const
+            supported = await this.facilitator.getSupported(),
+            networks: McpNetwork[] = [];
+        for (const kind of supported?.kinds || [])
+            if (
+                kind.x402Version == x402Version
+                && kind.scheme == McpScheme.exact
+            ) networks.push(kind.network);
+        return networks;
     }
 
     /** Live accepts for a pack */
@@ -97,8 +94,14 @@ class EvmSettler implements McpEvmSettler {
             return accepts;
         };
         for (const row of this.settings.payment?.evm?.rows || [])
-            if (networks.includes(row.network))
-                accepts.push(this.acceptOf({ row }));
+            if (networks.includes(row.network)) {
+                const cursor = this.cursors.get(row.network) || 0;
+                this.cursors.set(row.network, (cursor + 1) % row.payTo.length);
+                accepts.push(this.acceptOf({
+                    row,
+                    payTo: row.payTo[cursor] || row.payTo[0],
+                }));
+            };
         return accepts;
     }
 
@@ -112,12 +115,134 @@ class EvmSettler implements McpEvmSettler {
         };
 
         const
-            network = `${payload?.accepted?.network || ``}` as McpNetwork,
+            accepted = payload?.accepted,
+            body = payload?.payload,
+            signature = body && typeof body == `object`
+                && `signature` in body
+                ? body.signature
+                : undefined;
+        if (
+            payload?.x402Version != x402Version
+            || !accepted
+            || typeof accepted != `object`
+            || Array.isArray(accepted)
+            || typeof accepted.network != `string`
+            || !body
+            || typeof body != `object`
+            || Array.isArray(body)
+            || typeof signature != `string`
+            || !evmSignaturePattern.test(signature)
+        ) return { success: false, error: `invalid_payload` };
+
+        const
+            network = accepted.network as McpNetwork,
             row = this.settings.payment?.evm?.rows
                 .find(entry => entry.network == network);
         if (!row) return { success: false, error: `unsupported_network` };
+        if (accepted.scheme != McpScheme.exact)
+            return { success: false, error: `invalid_payload` };
+        if (
+            typeof accepted.asset != `string`
+            || accepted.asset.toLowerCase() != row.asset.toLowerCase()
+        ) return { success: false, error: `asset_mismatch` };
+        if (typeof accepted.payTo != `string`)
+            return { success: false, error: `invalid_payload` };
 
-        const accept = this.acceptOf({ row });
+        const
+            acceptedTo = accepted.payTo.toLowerCase(),
+            contract = this.settings.payment?.evm?.facilitator.relayer
+                ?.contract?.[network],
+            extra = accepted.extra && typeof accepted.extra == `object`
+                && !Array.isArray(accepted.extra)
+                ? accepted.extra
+                : {},
+            payoutRaw = contract
+                ? `payout` in extra
+                    ? extra.payout
+                    : undefined
+                : accepted.payTo,
+            payout = typeof payoutRaw == `string` ? payoutRaw : ``,
+            payTo = row.payTo.find(address =>
+                address.toLowerCase() == payout.toLowerCase()
+            );
+        if (
+            (contract && acceptedTo != contract.toLowerCase())
+            || !payTo
+        ) return { success: false, error: `pay_to_mismatch` };
+
+        const accept = this.acceptOf({ row, payTo });
+        if (
+            typeof accepted.amount != `string`
+            || !evmAmountPattern.test(accepted.amount)
+            || BigInt(accepted.amount) != BigInt(accept.amount)
+        ) return { success: false, error: `amount_mismatch` };
+
+        const authorization = body[`authorization`];
+        if (
+            !authorization
+            || typeof authorization != `object`
+            || Array.isArray(authorization)
+        ) return { success: false, error: `invalid_payload` };
+        const
+            from = `from` in authorization ? authorization.from : undefined,
+            to = `to` in authorization ? authorization.to : undefined,
+            value = `value` in authorization
+                ? authorization.value
+                : undefined,
+            validAfterValue = `validAfter` in authorization
+                ? authorization.validAfter
+                : undefined,
+            validBeforeValue = `validBefore` in authorization
+                ? authorization.validBefore
+                : undefined,
+            nonce = `nonce` in authorization
+                ? authorization.nonce
+                : undefined;
+        if (
+            typeof from != `string`
+            || !evmAddressPattern.test(from)
+            || typeof to != `string`
+            || !evmAddressPattern.test(to)
+            || typeof value != `string`
+            || !evmAmountPattern.test(value)
+            || typeof nonce != `string`
+            || !evmNoncePattern.test(nonce)
+            || (
+                typeof validAfterValue != `number`
+                && typeof validAfterValue != `string`
+            )
+            || (
+                typeof validBeforeValue != `number`
+                && typeof validBeforeValue != `string`
+            )
+        ) return { success: false, error: `invalid_payload` };
+
+        const
+            validAfter = typeof validAfterValue == `number`
+                ? validAfterValue
+                : evmAmountPattern.test(validAfterValue)
+                    ? Number(validAfterValue)
+                    : NaN,
+            validBefore = typeof validBeforeValue == `number`
+                ? validBeforeValue
+                : evmAmountPattern.test(validBeforeValue)
+                    ? Number(validBeforeValue)
+                    : NaN;
+        if (
+            !Number.isSafeInteger(validAfter)
+            || validAfter < 0
+            || !Number.isSafeInteger(validBefore)
+            || validBefore <= validAfter
+        ) return { success: false, error: `invalid_payload` };
+        if (to.toLowerCase() != accept.payTo.toLowerCase())
+            return { success: false, error: `pay_to_mismatch` };
+        if (BigInt(value) != BigInt(accept.amount))
+            return { success: false, error: `amount_mismatch` };
+        const now = Math.floor(tN() / 1000);
+        if (validBefore <= now)
+            return { success: false, error: `authorization_expired` };
+        if (validAfter > now)
+            return { success: false, error: `authorization_not_yet_valid` };
 
         const networks = await this.live();
         if (!networks.includes(network))
@@ -129,15 +254,6 @@ class EvmSettler implements McpEvmSettler {
                 success: false,
                 error: verified?.invalidReason || `payment_rejected`,
             };
-
-        const
-            authorization = payload?.payload?.[`authorization`],
-            nonce = authorization
-                && typeof authorization == `object`
-                && `nonce` in authorization
-                && typeof authorization.nonce == `string`
-                ? authorization.nonce
-                : authHash({ value: header });
 
         if (!this.store.claim(`${network}:${nonce}`))
             return { success: false, error: `duplicate_settlement` };

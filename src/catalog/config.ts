@@ -4,11 +4,14 @@ import {
     McpCoin,
     McpDefaultTool,
     McpEvmRow,
-    McpEvmSettings,
+    McpFacilitatorConfig,
+    McpFacilitatorSettings,
     McpHttpMethod,
+    McpRelayerConfig,
     McpInstall,
     McpLightningPack,
     McpLimits,
+    McpNetwork,
     McpPaymentRow,
     McpPaymentSettings,
     McpRoute,
@@ -23,6 +26,8 @@ const
     toolNamePattern = /^[a-z][a-z0-9_]{1,47}$/,
     /** Payout address shape */
     payToPattern = /^0x[0-9a-fA-F]{40}$/,
+    /** Relayer key shape */
+    relayerKeyPattern = /^0x[0-9a-fA-F]{64}$/,
     /** Absolute url shape */
     urlPattern = /^https?:\/\/\S+$/i,
     /** Default limits */
@@ -37,10 +42,26 @@ const
         lightningRetryMs: 60000,
         withdrawMaxTimeSeconds: 60,
     },
-    /** Default facilitator */
-    defaultFacilitator = `https://x402.org/facilitator`,
     /** Default facilitator timeout */
-    defaultFacilitatorTimeoutMs = 10000,
+    defaultFacilitatorTimeoutMs = 15000,
+    /** Settlement service domain */
+    degreesignDomain = `degreesign.com`,
+    /** Managed relayer url */
+    mcpRelayerUrl = `https://srv.${degreesignDomain}/mcp/settle`,
+    /** Settlement contracts by network */
+    mcpSettlementContracts: Partial<Record<McpNetwork, string>> = {
+        [`eip155:1`]: ``,
+        [`eip155:8453`]: ``,
+        [`eip155:137`]: ``,
+        [`eip155:42161`]: ``,
+    },
+    /** Default facilitator config */
+    defaultFacilitator: McpFacilitatorConfig = {
+        relayer: {
+            url: mcpRelayerUrl,
+            contract: mcpSettlementContracts,
+        },
+    },
     /** Mainnet settlement rows */
     chainRows: McpChainRow[] = [
         {
@@ -170,11 +191,95 @@ const
             throw new Error(`install topUp must be an http url`);
         return { prefix, topUp };
     },
+    /** Resolved facilitator settings */
+    facilitatorResolve = ({ facilitator, rows }: {
+        facilitator?: McpFacilitatorConfig,
+        rows: McpEvmRow[],
+    }): McpFacilitatorSettings => {
+        if (
+            !facilitator
+            || typeof facilitator != `object`
+            || Array.isArray(facilitator)
+        ) throw new Error(`facilitator config is required for evm rails`);
+        const rpc: Partial<Record<McpNetwork, string[]>> = {};
+        for (const row of rows) {
+            if (rpc[row.network]) continue;
+            const value = facilitator.rpc?.[row.network];
+            const urls = (
+                Array.isArray(value)
+                    ? value
+                    : typeof value == `string`
+                        ? [value]
+                        : []
+            )
+                .map(url => `${url || ``}`.trim())
+                .filter(url => !!url);
+            if (!urls.length) {
+                if (!facilitator.relayer)
+                    throw new Error(
+                        `facilitator rpc is required for ${row.network}`
+                    );
+                continue;
+            };
+            for (const url of urls)
+                if (!urlPattern.test(url))
+                    throw new Error(`facilitator rpc must be an http url`);
+            rpc[row.network] = urls;
+        };
+        const
+            relayerKey = typeof facilitator.relayerKey == `string`
+                ? facilitator.relayerKey.trim()
+                : ``;
+        if (relayerKey && !relayerKeyPattern.test(relayerKey))
+            throw new Error(`facilitator relayerKey must be a private key`);
+        let relayer: McpRelayerConfig | undefined;
+        if (facilitator.relayer) {
+            if (relayerKey)
+                throw new Error(
+                    `facilitator cannot set both relayer and relayerKey`
+                );
+            const
+                raw = facilitator.relayer,
+                url = `${raw.url || ``}`.trim();
+            if (!urlPattern.test(url))
+                throw new Error(`facilitator relayer url must be an http url`);
+            const contract: Partial<Record<McpNetwork, string>> = {};
+            for (const row of rows) {
+                if (contract[row.network]) continue;
+                const address = `${
+                    raw.contract?.[row.network]
+                    || mcpSettlementContracts[row.network]
+                    || ``
+                }`.trim();
+                if (!payToPattern.test(address))
+                    throw new Error(
+                        `facilitator relayer contract is required for ${row.network}`
+                    );
+                contract[row.network] = address;
+            };
+            const apiKey = typeof raw.apiKey == `string`
+                ? raw.apiKey.trim()
+                : ``;
+            relayer = {
+                url,
+                ...(apiKey ? { apiKey } : {}),
+                contract,
+            };
+        };
+        return {
+            rpc,
+            ...(relayerKey ? { relayerKey } : {}),
+            ...(relayer ? { relayer } : {}),
+            timeoutMs: limitOf({
+                value: facilitator.timeoutMs,
+                fallback: defaultFacilitatorTimeoutMs,
+            }),
+        };
+    },
     /** Resolved payment settings */
-    paymentResolve = ({ payment, facilitator, facilitatorTimeoutMs }: {
+    paymentResolve = ({ payment, facilitator }: {
         payment?: McpPaymentRow[],
-        facilitator?: string,
-        facilitatorTimeoutMs?: number,
+        facilitator?: McpFacilitatorConfig,
     }): McpPaymentSettings | undefined => {
         if (!payment) return;
         if (!Array.isArray(payment) || !payment.length)
@@ -218,37 +323,47 @@ const
                 continue;
             };
 
-            const row = chainRows.find(entry =>
-                entry.coin == coin && entry.chain == chain
-            );
+            const
+                row = chainRows.find(entry =>
+                    entry.coin == coin && entry.chain == chain
+                ),
+                payTo: string[] = Array.isArray(offer.payTo)
+                    ? offer.payTo
+                    : typeof offer.payTo == `string`
+                        ? [offer.payTo]
+                        : [];
             if (!row) throw new Error(`payment ${key} is unsupported`);
-            if (
-                typeof offer.payTo != `string`
-                || !payToPattern.test(offer.payTo)
-            ) throw new Error(`payment ${key} payTo must be a 0x address`);
+            if (!payTo.length)
+                throw new Error(
+                    `payment ${key} payTo must list at least one 0x address`
+                );
+            for (const address of payTo)
+                if (
+                    typeof address != `string`
+                    || !payToPattern.test(address)
+                ) throw new Error(
+                    `payment ${key} payTo must be a 0x address`
+                );
 
             rows.push({
                 ...row,
                 amount: offer.amount,
                 credits: offer.credits,
-                payTo: offer.payTo,
+                payTo,
             });
         };
 
-        const
-            /** Resolved evm settings */
-            evm: McpEvmSettings = {
-                rows,
-                facilitator: facilitator || defaultFacilitator,
-                facilitatorTimeoutMs: limitOf({
-                    value: facilitatorTimeoutMs,
-                    fallback: defaultFacilitatorTimeoutMs,
-                }),
-            };
-
         return {
             lightning,
-            evm: rows.length ? evm : undefined,
+            evm: rows.length
+                ? {
+                    rows,
+                    facilitator: facilitatorResolve({
+                        facilitator: facilitator || defaultFacilitator,
+                        rows,
+                    }),
+                }
+                : undefined,
         };
     },
     /** Resolved server settings */
@@ -275,7 +390,6 @@ const
             payment = paymentResolve({
                 payment: config.payment,
                 facilitator: config.facilitator,
-                facilitatorTimeoutMs: config.facilitatorTimeoutMs,
             });
 
         if (paid && !payment)
@@ -346,4 +460,7 @@ const
 
 export {
     configResolve,
+    degreesignDomain,
+    mcpRelayerUrl,
+    mcpSettlementContracts,
 };
