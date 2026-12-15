@@ -289,7 +289,9 @@ const
             /** Accepted rail keys */
             seen = new Set<string>(),
             /** Evm rows */
-            rows: McpEvmRow[] = [];
+            rows: McpEvmRow[] = [],
+            /** Evm errors */
+            evmErrors: Error[] = [];
         let
             /** Lightning pack */
             lightning: McpLightningPack | undefined;
@@ -299,22 +301,21 @@ const
                 coin = offer?.coin,
                 chain = offer?.chain,
                 key = `${coin}:${chain}`;
-            if (seen.has(key))
-                throw new Error(`payment ${key} is duplicated`);
-            seen.add(key);
-            if (
-                typeof offer?.amount != `number`
-                || !Number.isFinite(offer.amount)
-                || offer.amount <= 0
-            ) throw new Error(
-                `payment ${key} amount must be a positive number`
-            );
-            if (!positiveInt(offer?.credits))
-                throw new Error(
-                    `payment ${key} credits must be a positive whole number`
-                );
-
             if (coin == McpCoin.sats && chain == McpChain.lightning) {
+                if (seen.has(key))
+                    throw new Error(`payment ${key} is duplicated`);
+                seen.add(key);
+                if (
+                    typeof offer?.amount != `number`
+                    || !Number.isFinite(offer.amount)
+                    || offer.amount <= 0
+                ) throw new Error(
+                    `payment ${key} amount must be a positive number`
+                );
+                if (!positiveInt(offer?.credits))
+                    throw new Error(
+                        `payment ${key} credits must be a positive whole number`
+                    );
                 if (!Number.isInteger(offer.amount))
                     throw new Error(
                         `payment ${key} sats must be a whole number`
@@ -322,48 +323,73 @@ const
                 lightning = { sats: offer.amount, credits: offer.credits };
                 continue;
             };
-
-            const
-                row = chainRows.find(entry =>
-                    entry.coin == coin && entry.chain == chain
-                ),
-                payTo: string[] = Array.isArray(offer.payTo)
-                    ? offer.payTo
-                    : typeof offer.payTo == `string`
-                        ? [offer.payTo]
-                        : [];
-            if (!row) throw new Error(`payment ${key} is unsupported`);
-            if (!payTo.length)
-                throw new Error(
-                    `payment ${key} payTo must list at least one 0x address`
-                );
-            for (const address of payTo)
+            try {
+                if (seen.has(key))
+                    throw new Error(`payment ${key} is duplicated`);
+                seen.add(key);
                 if (
-                    typeof address != `string`
-                    || !payToPattern.test(address)
+                    typeof offer?.amount != `number`
+                    || !Number.isFinite(offer.amount)
+                    || offer.amount <= 0
                 ) throw new Error(
-                    `payment ${key} payTo must be a 0x address`
+                    `payment ${key} amount must be a positive number`
                 );
-
-            rows.push({
-                ...row,
-                amount: offer.amount,
-                credits: offer.credits,
-                payTo,
-            });
+                if (!positiveInt(offer?.credits))
+                    throw new Error(
+                        `payment ${key} credits must be a positive whole number`
+                    );
+                const
+                    row = chainRows.find(entry =>
+                        entry.coin == coin && entry.chain == chain
+                    ),
+                    payTo: string[] = Array.isArray(offer.payTo)
+                        ? offer.payTo
+                        : typeof offer.payTo == `string`
+                            ? [offer.payTo]
+                            : [];
+                if (!row) throw new Error(`payment ${key} is unsupported`);
+                if (!payTo.length)
+                    throw new Error(
+                        `payment ${key} payTo must list at least one 0x address`
+                    );
+                for (const address of payTo)
+                    if (
+                        typeof address != `string`
+                        || !payToPattern.test(address)
+                    ) throw new Error(
+                        `payment ${key} payTo must be a 0x address`
+                    );
+                rows.push({
+                    ...row,
+                    amount: offer.amount,
+                    credits: offer.credits,
+                    payTo,
+                });
+            } catch (e) {
+                evmErrors.push(e instanceof Error ? e : new Error(`${e}`));
+            };
         };
 
-        return {
-            lightning,
-            evm: rows.length
-                ? {
+        if (!lightning && evmErrors.length) throw evmErrors[0];
+        if (!rows.length) return { lightning };
+        try {
+            return {
+                lightning,
+                evm: {
                     rows,
                     facilitator: facilitatorResolve({
                         facilitator: facilitator || defaultFacilitator,
                         rows,
                     }),
-                }
-                : undefined,
+                },
+            };
+        } catch (e) {
+            if (!lightning) throw e;
+            console.log(
+                `evm rail disabled`,
+                e instanceof Error ? e.message : e,
+            );
+            return { lightning };
         };
     },
     /** Resolved server settings */

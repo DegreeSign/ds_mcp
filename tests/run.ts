@@ -403,6 +403,53 @@ const configSuite = () => {
             }),
         }),
     });
+
+    const
+        lightningRow = {
+            coin: McpCoin.sats,
+            chain: McpChain.lightning,
+            amount: 21,
+            credits: 20,
+        },
+        evmRow = {
+            coin: McpCoin.usdc,
+            chain: McpChain.base,
+            amount: 0.05,
+            credits: 20,
+            payTo: `0x1111111111111111111111111111111111111111`,
+        },
+        mixedNoRpc = configResolve({
+            config: fixtureConfig({
+                storageDir,
+                facilitator: { rpc: {} },
+                payment: [lightningRow, evmRow],
+            }),
+        }),
+        mixedNoPayTo = configResolve({
+            config: fixtureConfig({
+                storageDir,
+                facilitator: fixtureFacilitatorConfig({
+                    rpcUrl: `http://127.0.0.1:8545`,
+                }),
+                payment: [lightningRow, {
+                    coin: McpCoin.usdc,
+                    chain: McpChain.base,
+                    amount: 0.05,
+                    credits: 20,
+                }],
+            }),
+        });
+    check({
+        label: `config isolates lightning from evm errors`,
+        ok: mixedNoRpc.payment?.lightning?.sats === 21
+            && !mixedNoRpc.payment?.evm
+            && mixedNoPayTo.payment?.lightning?.sats === 21
+            && !mixedNoPayTo.payment?.evm,
+        detail: JSON.stringify({
+            mixedNoRpc: mixedNoRpc.payment,
+            mixedNoPayTo: mixedNoPayTo.payment,
+        }),
+    });
     checkThrows({
         label: `config rejects bad relayer key`,
         run: () => configResolve({
